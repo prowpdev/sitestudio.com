@@ -14,20 +14,28 @@ import { NotFoundPage } from './components/NotFoundPage';
 import { OverviewHub } from './components/OverviewHub';
 import { AdminAuthGate } from './components/AdminAuthGate';
 import { AdminDashboard } from './components/AdminDashboard';
+import { SubscribePage } from './components/SubscribePage';
 
 type RouteState =
   | { view: 'overview' }
   | { view: 'page'; slug: string }
+  | { view: 'subscribe'; planId?: string; pageSlug?: string }
   | { view: 'admin' }
   | { view: 'not-found' };
 
-function parseRouteFromPath(pathname: string): RouteState {
+function parseRouteFromPath(pathname: string, search = ''): RouteState {
   const clean = pathname.replace(/\/+$/, '') || '/';
   if (clean === '/') {
     return { view: 'overview' };
   }
   if (clean === '/admin') {
     return { view: 'admin' };
+  }
+  if (clean === '/subscribe') {
+    const params = new URLSearchParams(search);
+    const planId = params.get('plan')?.trim() || undefined;
+    const pageSlug = params.get('page')?.trim() || undefined;
+    return { view: 'subscribe', planId, pageSlug };
   }
   if (clean.startsWith('/p/')) {
     const slug = clean.slice(3).toLowerCase().replace(/[^a-z0-9-]/g, '');
@@ -89,7 +97,7 @@ export default function App() {
   const [pages, setPages] = useState<PageDocument[]>(DEFAULT_INDUSTRY_PAGES);
   const [loading, setLoading] = useState(true);
   const [route, setRoute] = useState<RouteState>(() =>
-    parseRouteFromPath(window.location.pathname)
+    parseRouteFromPath(window.location.pathname, window.location.search)
   );
   const [adminToken, setAdminToken] = useState<string | null>(null);
 
@@ -134,14 +142,14 @@ export default function App() {
 
   useEffect(() => {
     const onPopState = () => {
-      setRoute(parseRouteFromPath(window.location.pathname));
+      setRoute(parseRouteFromPath(window.location.pathname, window.location.search));
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   const navigate = useCallback((nextPath: string, nextRoute: RouteState) => {
-    if (window.location.pathname !== nextPath) {
+    if (`${window.location.pathname}${window.location.search}` !== nextPath) {
       window.history.pushState({}, '', nextPath);
     }
     setRoute(nextRoute);
@@ -154,6 +162,8 @@ export default function App() {
   useEffect(() => {
     if (domainResolution?.status === 'builder' && route.view === 'overview') {
       updateHubSeo();
+    } else if (domainResolution?.status === 'builder' && route.view === 'subscribe') {
+      document.title = 'Subscribe with GCash — Fieldcraft Studio';
     }
   }, [domainResolution?.status, route.view]);
 
@@ -224,6 +234,7 @@ export default function App() {
         authToken={adminToken}
         onPagesUpdated={(next) => setPages(next)}
         onViewPage={(slug) => navigate(`/p/${slug}`, { view: 'page', slug })}
+        onOpenSubscribePage={() => navigate('/subscribe', { view: 'subscribe' })}
         onExitAdmin={() => navigate('/', { view: 'overview' })}
         onLogout={() => {
           setAdminToken(null);
@@ -242,7 +253,9 @@ export default function App() {
       <TopNav
         pages={pages}
         activeSlug={route.view === 'page' ? route.slug : ''}
+        isSubscribeActive={route.view === 'subscribe'}
         onSelectPage={(slug) => navigate(`/p/${slug}`, { view: 'page', slug })}
+        onOpenSubscribe={() => navigate('/subscribe', { view: 'subscribe' })}
         onOpenAdmin={() => navigate('/admin', { view: 'admin' })}
         onGoOverview={() => navigate('/', { view: 'overview' })}
       />
@@ -259,6 +272,13 @@ export default function App() {
             pages={pages}
             onGoHome={() => navigate('/', { view: 'overview' })}
           />
+        ) : route.view === 'subscribe' ? (
+          <SubscribePage
+            pages={pages}
+            initialPlanId={route.planId}
+            initialPageSlug={route.pageSlug}
+            onBackHome={() => navigate('/', { view: 'overview' })}
+          />
         ) : route.view === 'not-found' ? (
           <NotFoundPage
             reason="not_found"
@@ -268,6 +288,7 @@ export default function App() {
           <OverviewHub
             pages={pages}
             onSelectPage={(slug) => navigate(`/p/${slug}`, { view: 'page', slug })}
+            onOpenSubscribe={() => navigate('/subscribe', { view: 'subscribe' })}
             onOpenAdmin={() => navigate('/admin', { view: 'admin' })}
           />
         )}
@@ -292,6 +313,13 @@ export default function App() {
                     {p.name}
                   </button>
                 ))}
+              <button
+                type="button"
+                onClick={() => navigate('/subscribe', { view: 'subscribe' })}
+                className="font-semibold hover:underline"
+              >
+                Subscribe (GCash)
+              </button>
               <button
                 type="button"
                 onClick={() => navigate('/admin', { view: 'admin' })}

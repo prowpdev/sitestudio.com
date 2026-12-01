@@ -6,17 +6,21 @@ import { PALETTE_MAP } from '../lib/theme';
 interface TopNavProps {
   pages: PageDocument[];
   activeSlug: string;
+  isSubscribeActive?: boolean;
   onSelectPage: (slug: string) => void;
+  onOpenSubscribe: () => void;
   onOpenAdmin: () => void;
   onGoOverview: () => void;
 }
 
-const FEATURED_NAV_SLUGS = ['clinic', 'restaurant', 'spa', 'cafe'];
+const FEATURED_NAV_SLUGS = ['clinic', 'restaurant', 'spa'];
 
 export function TopNav({
   pages,
   activeSlug,
+  isSubscribeActive = false,
   onSelectPage,
+  onOpenSubscribe,
   onOpenAdmin,
   onGoOverview,
 }: TopNavProps) {
@@ -32,7 +36,7 @@ export function TopNav({
   ).filter((p): p is PageDocument => Boolean(p));
 
   const fallbackNavPages =
-    featuredNavPages.length > 0 ? featuredNavPages : publishedPages.slice(0, 4);
+    featuredNavPages.length > 0 ? featuredNavPages : publishedPages.slice(0, 3);
 
   return (
     <header
@@ -48,13 +52,13 @@ export function TopNav({
           Fieldcraft
         </button>
 
-        {/* Zone 2: Concise single-line industry navigation links (max 5 items) */}
+        {/* Zone 2: Concise single-line navigation links (max 5 items) */}
         <nav aria-label="Industry Pages" className="hidden md:flex items-center gap-6">
           <button
             type="button"
             onClick={onGoOverview}
             className={`text-sm font-medium whitespace-nowrap shrink-0 pb-0.5 transition-colors border-b-2 ${
-              !activeSlug
+              !activeSlug && !isSubscribeActive
                 ? `border-current ${tokens.textPrimary}`
                 : `border-transparent ${tokens.textSecondary} hover:${tokens.textPrimary}`
             }`}
@@ -82,6 +86,17 @@ export function TopNav({
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={onOpenSubscribe}
+            className={`text-sm font-medium whitespace-nowrap shrink-0 pb-0.5 transition-colors border-b-2 ${
+              isSubscribeActive
+                ? `border-current ${tokens.textPrimary}`
+                : `border-transparent ${tokens.textSecondary} hover:${tokens.textPrimary}`
+            }`}
+          >
+            Subscribe
+          </button>
         </nav>
 
         {/* Zone 3: Single primary action */}
@@ -138,16 +153,28 @@ export function TopNav({
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              setMobileOpen(false);
-              onOpenAdmin();
-            }}
-            className={`w-full px-4 py-2.5 rounded-lg text-sm font-semibold ${tokens.accentBg} ${tokens.accentText}`}
-          >
-            Open Admin Studio
-          </button>
+          <div className="grid grid-cols-1 gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenSubscribe();
+              }}
+              className={`w-full px-4 py-2.5 rounded-lg text-sm font-semibold border ${tokens.border}`}
+            >
+              Subscribe (GCash)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenAdmin();
+              }}
+              className={`w-full px-4 py-2.5 rounded-lg text-sm font-semibold ${tokens.accentBg} ${tokens.accentText}`}
+            >
+              Open Admin Studio
+            </button>
+          </div>
         </div>
       )}
     </header>

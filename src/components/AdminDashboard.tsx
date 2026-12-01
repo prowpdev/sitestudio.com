@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   BarChart3,
   Check,
+  CreditCard,
   ExternalLink,
   FileCode2,
   Globe,
@@ -32,6 +33,7 @@ import type {
 import { PALETTE_MAP } from '../lib/theme';
 import { AdminBlockEditor } from './AdminBlockEditor';
 import { AdminDomainDeployPanel } from './AdminDomainDeployPanel';
+import { AdminSubscriptionsPanel } from './AdminSubscriptionsPanel';
 import { BlockRenderer } from './BlockRenderer';
 import { BrandLogoMark, SocialPlatformIcon } from './PageChrome';
 
@@ -40,11 +42,12 @@ interface AdminDashboardProps {
   authToken: string;
   onPagesUpdated: (pages: PageDocument[]) => void;
   onViewPage: (slug: string) => void;
+  onOpenSubscribePage: () => void;
   onExitAdmin: () => void;
   onLogout: () => void;
 }
 
-type AdminSection = 'all-pages' | 'pages' | 'domains' | 'analytics' | 'inquiries';
+type AdminSection = 'all-pages' | 'pages' | 'domains' | 'subscriptions' | 'analytics' | 'inquiries';
 type EditorTab = 'blocks' | 'branding' | 'seo' | 'files' | 'preview';
 
 export function AdminDashboard({
@@ -52,6 +55,7 @@ export function AdminDashboard({
   authToken,
   onPagesUpdated,
   onViewPage,
+  onOpenSubscribePage,
   onExitAdmin,
   onLogout,
 }: AdminDashboardProps) {
@@ -541,6 +545,22 @@ export function AdminDashboard({
           <button
             type="button"
             onClick={() => {
+              setSection('subscriptions');
+              setMobileNavOpen(false);
+            }}
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+              section === 'subscriptions'
+                ? 'bg-slate-900 text-white'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <CreditCard className="w-4 h-4" />
+            <span>Subscriptions</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               setSection('analytics');
               setMobileNavOpen(false);
             }}
@@ -605,6 +625,8 @@ export function AdminDashboard({
                 ? `Block Editor / ${draft?.name || 'Pages'}`
                 : section === 'domains'
                 ? 'Custom Domains & cPanel Export'
+                : section === 'subscriptions'
+                ? 'Subscriptions & GCash Records'
                 : section === 'analytics'
                 ? 'Traffic & Conversions'
                 : 'Customer Inquiries'}
@@ -1803,6 +1825,14 @@ export function AdminDashboard({
                 setEditorTab('blocks');
                 setSection('pages');
               }}
+            />
+          )}
+
+          {section === 'subscriptions' && (
+            <AdminSubscriptionsPanel
+              authToken={authToken}
+              onUnauthorized={onLogout}
+              onOpenSubscribePage={onOpenSubscribePage}
             />
           )}
 

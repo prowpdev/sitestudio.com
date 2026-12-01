@@ -1,0 +1,81 @@
+{
+  "plans": [
+    {
+      "id": "starter-site",
+      "name": "Starter Client Site",
+      "audience": "For single-location businesses & solo practitioners",
+      "tagline": "Launch one custom-branded landing page with modular blocks, SEO metadata, and inquiry capture.",
+      "monthlyPricePhp": 1490,
+      "annualPricePhp": 14900,
+      "currency": "PHP",
+      "maxPages": 1,
+      "maxDomains": 1,
+      "features": [
+        "1 published landing page with 10+ modular blocks",
+        "1 custom domain mapping & canonical SEO setup",
+        "Standalone cPanel static ZIP export",
+        "Built-in inquiry inbox & traffic analytics"
+      ],
+      "badge": "Essential",
+      "featured": false,
+      "active": true,
+      "ctaLabel": "Select Starter Plan",
+      "sortOrder": 1,
+      "updatedAt": "2026-11-30T20:55:00.000Z"
+    },
+    {
+      "id": "studio-growth",
+      "name": "Studio Multi-Domain",
+      "audience": "For hospitality groups, clinics & growing brands",
+      "tagline": "Run up to 5 independent client domains with full branding headers, sliders, and priority cPanel builds.",
+      "monthlyPricePhp": 3490,
+      "annualPricePhp": 34900,
+      "currency": "PHP",
+      "maxPages": 5,
+      "maxDomains": 5,
+      "features": [
+        "Up to 5 independent landing pages & custom domains",
+        "All 18 industry block types (pricing, FAQ, showcase, sliders)",
+        "Custom brand logos, headers, footers & social profiles",
+        "Unlimited cPanel ZIP builds & asset packaging"
+      ],
+      "badge": "Most Popular",
+      "featured": true,
+      "active": true,
+      "ctaLabel": "Choose Multi-Domain",
+      "sortOrder": 2,
+      "updatedAt": "2026-11-30T20:55:00.000Z"
+    },
+    {
+      "id": "agency-portfolio",
+      "name": "Agency Portfolio",
+      "audience": "For creative agencies & multi-property operators",
+      "tagline": "Scale unlimited seasonal campaigns and 25 client domains from one centralized publishing console.",
+      "monthlyPricePhp": 6990,
+      "annualPricePhp": 69900,
+      "currency": "PHP",
+      "maxPages": 25,
+      "maxDomains": 25,
+      "features": [
+        "Up to 25 active landing pages & custom domains",
+        "Template cloning across 15 curated industry layouts",
+        "Multi-domain DNS & cPanel root directory management",
+        "Dedicated conversion tracking & CSV payment exports"
+      ],
+      "badge": "Scale",
+      "featured": false,
+      "active": true,
+      "ctaLabel": "Select Agency Plan",
+      "sortOrder": 3,
+      "updatedAt": "2026-11-30T20:55:00.000Z"
+    }
+  ],
+  "gcashConfig": {
+    "merchantName": "Fieldcraft Studio PH",
+    "gcashNumber": "0917 842 5510",
+    "instructions": "Open your GCash app, tap Send Money or Scan QR, enter the exact PHP total for your chosen plan, and copy your 13-digit Reference Number into the form below.",
+    "updatedAt": "2026-11-30T20:55:00.000Z"
+  },
+  "subscriptions": [],
+  "payments": []
+}

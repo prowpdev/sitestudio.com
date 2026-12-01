@@ -29,6 +29,18 @@ import {
   updateDomainMapping,
 } from './server/domainStore';
 import { buildClientExportZip } from './server/exporter';
+import {
+  createSubscriptionWithGcash,
+  deleteSubscriptionPlan,
+  getAdminSubscriptionSummary,
+  getPublicPlansAndGcash,
+  lookupSubscriberRecords,
+  submitRenewalGcashPayment,
+  updateGcashConfig,
+  updatePaymentStatus,
+  updateSubscriptionRecordStatus,
+  upsertSubscriptionPlan,
+} from './server/subscriptionStore';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,6 +49,7 @@ const PORT = 3000;
 const CONTENT_DIR = path.resolve(__dirname, 'content');
 const PAGES_DIR = path.resolve(CONTENT_DIR, 'pages');
 const DOMAINS_FILE = path.resolve(CONTENT_DIR, 'domains.json');
+const SUBSCRIPTIONS_FILE = path.resolve(CONTENT_DIR, 'subscriptions.json');
 const GENERATED_DIR = path.resolve(__dirname, 'src', 'pages', 'generated');
 const UPLOADS_DIR = path.resolve(__dirname, 'public', 'uploads');
 const ANALYTICS_FILE = path.resolve(CONTENT_DIR, 'analytics.json');
@@ -45,6 +58,42 @@ const ADMIN_AUTH_FILE = path.resolve(CONTENT_DIR, 'admin-auth.json');
 
 const SESSION_SIGNING_SECRET =
   process.env.SESSION_SECRET?.trim() || crypto.randomBytes(32).toString('hex');
+
+function saveValidatedReceiptImage(rawDataUrl: unknown): string | undefined {
+  if (typeof rawDataUrl !== 'string' || !rawDataUrl.trim()) {
+    return undefined;
+  }
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(
+    rawDataUrl.trim()
+  );
+  if (!match) {
+    throw new Error('Receipt screenshot must be PNG, JPEG, or WebP.');
+  }
+  const mime = match[1];
+  const buf = Buffer.from(match[2], 'base64');
+  if (buf.length === 0 || buf.length > 2 * 1024 * 1024) {
+    throw new Error('Receipt screenshot must be under 2 MB.');
+  }
+  const isPng = buf.slice(0, 4).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+  const isJpeg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  const isWebp =
+    buf.slice(0, 4).toString('ascii') === 'RIFF' &&
+    buf.slice(8, 12).toString('ascii') === 'WEBP';
+  if (
+    (mime === 'image/png' && !isPng) ||
+    (mime === 'image/jpeg' && !isJpeg) ||
+    (mime === 'image/webp' && !isWebp)
+  ) {
+    throw new Error('Receipt image contents do not match declared format.');
+  }
+  const ext = mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : 'jpg';
+  const receiptsDir = resolveConfinedPath(UPLOADS_DIR, 'receipts');
+  fs.mkdirSync(receiptsDir, { recursive: true });
+  const filename = `receipt-${Date.now()}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
+  const dest = resolveConfinedPath(receiptsDir, filename);
+  fs.writeFileSync(dest, buf);
+  return `/uploads/receipts/${filename}`;
+}
 
 function ensureDirectories() {
   for (const dir of [CONTENT_DIR, PAGES_DIR, GENERATED_DIR, UPLOADS_DIR]) {
@@ -1551,6 +1600,167 @@ async function startServer() {
     };
 
     res.json(summary);
+  });
+
+  // Public subscription plans, GCash checkout & subscriber lookup
+  app.get('/api/subscriptions/plans', (_req, res) => {
+    res.json(getPublicPlansAndGcash(SUBSCRIPTIONS_FILE));
+  });
+
+  app.post('/api/subscriptions/subscribe', (req, res) => {
+    try {
+      const receiptUrl = saveValidatedReceiptImage(req.body?.receiptDataUrl);
+      const created = createSubscriptionWithGcash(SUBSCRIPTIONS_FILE, {
+        subscriberName: String(req.body?.subscriberName || ''),
+        email: String(req.body?.email || ''),
+        gcashMobile: String(req.body?.gcashMobile || ''),
+        businessName: String(req.body?.businessName || ''),
+        targetPageSlug:
+          typeof req.body?.targetPageSlug === 'string'
+            ? req.body.targetPageSlug
+            : undefined,
+        planId: String(req.body?.planId || ''),
+        billingCycle: req.body?.billingCycle === 'annual' ? 'annual' : 'monthly',
+        gcashReference: String(req.body?.gcashReference || ''),
+        receiptUrl,
+      });
+      res.status(201).json(created);
+    } catch (err) {
+      const status = (err as Error & { statusCode?: number }).statusCode || 400;
+      res.status(status).json({
+        error: err instanceof Error ? err.message : 'Subscription submission failed.',
+      });
+    }
+  });
+
+  app.post('/api/subscriptions/lookup', (req, res) => {
+    const email = String(req.body?.email || '').trim();
+    const reference = String(req.body?.reference || '').trim();
+    if (!email || !reference) {
+      res.status(400).json({ error: 'Email and Subscription ID or GCash Ref # are required.' });
+      return;
+    }
+    const found = lookupSubscriberRecords(SUBSCRIPTIONS_FILE, email, reference);
+    if (!found) {
+      res.status(404).json({
+        error: 'No subscription matched that email and reference number.',
+      });
+      return;
+    }
+    res.json(found);
+  });
+
+  app.post('/api/subscriptions/renew', (req, res) => {
+    try {
+      const receiptUrl = saveValidatedReceiptImage(req.body?.receiptDataUrl);
+      const renewed = submitRenewalGcashPayment(SUBSCRIPTIONS_FILE, {
+        subscriptionId: String(req.body?.subscriptionId || ''),
+        email: String(req.body?.email || ''),
+        billingCycle:
+          req.body?.billingCycle === 'annual'
+            ? 'annual'
+            : req.body?.billingCycle === 'monthly'
+            ? 'monthly'
+            : undefined,
+        gcashMobile: String(req.body?.gcashMobile || ''),
+        gcashReference: String(req.body?.gcashReference || ''),
+        receiptUrl,
+      });
+      res.status(201).json(renewed);
+    } catch (err) {
+      const status = (err as Error & { statusCode?: number }).statusCode || 400;
+      res.status(status).json({
+        error: err instanceof Error ? err.message : 'Renewal payment submission failed.',
+      });
+    }
+  });
+
+  // Protected admin subscription plan editing & GCash payment ledger routes
+  app.get('/api/admin/subscriptions', requireAdmin, (_req, res) => {
+    res.json(getAdminSubscriptionSummary(SUBSCRIPTIONS_FILE));
+  });
+
+  app.put('/api/admin/subscriptions/gcash', requireAdmin, (req, res) => {
+    try {
+      const updated = updateGcashConfig(SUBSCRIPTIONS_FILE, {
+        merchantName: req.body?.merchantName,
+        gcashNumber: req.body?.gcashNumber,
+        qrImageUrl: req.body?.qrImageUrl,
+        instructions: req.body?.instructions,
+      });
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Could not update GCash configuration.',
+      });
+    }
+  });
+
+  app.post('/api/admin/subscriptions/plans', requireAdmin, (req, res) => {
+    try {
+      const created = upsertSubscriptionPlan(SUBSCRIPTIONS_FILE, req.body || {}, true);
+      res.status(201).json(created);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Could not create subscription plan.',
+      });
+    }
+  });
+
+  app.put('/api/admin/subscriptions/plans/:planId', requireAdmin, (req, res) => {
+    try {
+      const updated = upsertSubscriptionPlan(
+        SUBSCRIPTIONS_FILE,
+        { ...(req.body || {}), id: String(req.params.planId || '') },
+        false
+      );
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Could not update subscription plan.',
+      });
+    }
+  });
+
+  app.delete('/api/admin/subscriptions/plans/:planId', requireAdmin, (req, res) => {
+    try {
+      const planId = String(req.params.planId || '').trim();
+      deleteSubscriptionPlan(SUBSCRIPTIONS_FILE, planId);
+      res.json({ deleted: planId });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Could not delete subscription plan.',
+      });
+    }
+  });
+
+  app.put('/api/admin/subscriptions/payments/:paymentId', requireAdmin, (req, res) => {
+    try {
+      const paymentId = String(req.params.paymentId || '').trim();
+      const status = req.body?.status;
+      const notes = typeof req.body?.notes === 'string' ? req.body.notes : undefined;
+      const result = updatePaymentStatus(SUBSCRIPTIONS_FILE, paymentId, status, notes);
+      res.json(result);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Could not update payment status.',
+      });
+    }
+  });
+
+  app.put('/api/admin/subscriptions/records/:subscriptionId', requireAdmin, (req, res) => {
+    try {
+      const subscriptionId = String(req.params.subscriptionId || '').trim();
+      const updated = updateSubscriptionRecordStatus(SUBSCRIPTIONS_FILE, subscriptionId, {
+        status: req.body?.status,
+        planId: typeof req.body?.planId === 'string' ? req.body.planId : undefined,
+      });
+      res.json(updated);
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : 'Could not update subscription record.',
+      });
+    }
   });
 
   if (process.env.NODE_ENV === 'production') {

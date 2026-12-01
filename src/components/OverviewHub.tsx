@@ -6,6 +6,7 @@ import { ResilientImage } from './ResilientImage';
 interface OverviewHubProps {
   pages: PageDocument[];
   onSelectPage: (slug: string) => void;
+  onOpenSubscribe: () => void;
   onOpenAdmin: () => void;
 }
 
@@ -33,6 +34,7 @@ const CATEGORY_MAP: Record<IndustryType, CategoryFilter> = {
 export function OverviewHub({
   pages,
   onSelectPage,
+  onOpenSubscribe,
   onOpenAdmin,
 }: OverviewHubProps) {
   const [filter, setFilter] = useState<CategoryFilter>('all');
@@ -58,7 +60,14 @@ export function OverviewHub({
               Explore live responsive templates across healthcare, hospitality, dining, wellness, architecture, real estate, and photography—each powered by 10+ modular blocks, SEO controls, and standalone cPanel export.
             </p>
           </div>
-          <div className="lg:col-span-4 flex lg:justify-end">
+          <div className="lg:col-span-4 flex flex-wrap lg:justify-end gap-2.5">
+            <button
+              type="button"
+              onClick={onOpenSubscribe}
+              className="inline-flex items-center gap-2 px-4 py-3 rounded-lg border border-stone-300 bg-white text-stone-800 text-sm font-semibold hover:bg-stone-50 transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>Plans &amp; Subscribe</span>
+            </button>
             <button
               type="button"
               onClick={onOpenAdmin}
