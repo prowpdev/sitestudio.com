@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import type { PageDocument } from '../types/page';
-import { PALETTE_MAP } from '../lib/theme';
 import { loadPageByDomain, resolveBestOgImage } from '../lib/domainResolver';
 import { BlockRenderer } from './BlockRenderer';
 import { NotFoundPage } from './NotFoundPage';
@@ -211,29 +210,12 @@ export function DynamicPageRenderer({
     );
   }
 
-  const tokens = PALETTE_MAP[loadedPage.theme.palette] || PALETTE_MAP['stone-cobalt'];
-
-  if (standaloneMode) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <main className="flex-1">
-          <BlockRenderer page={loadedPage} standaloneMode />
-        </main>
-        <footer
-          className={`border-t ${tokens.border} ${tokens.surfaceBg} ${tokens.textSecondary}`}
-        >
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-            <p className={tokens.textMuted}>
-              © {new Date().getFullYear()} {loadedPage.name}. All rights reserved.
-            </p>
-            <span className={tokens.textMuted}>
-              {resolvedDomain || loadedPage.tagline}
-            </span>
-          </div>
-        </footer>
-      </div>
-    );
-  }
-
-  return <BlockRenderer page={loadedPage} />;
+  return (
+    <BlockRenderer
+      page={loadedPage}
+      standaloneMode={standaloneMode}
+      stickyHeader={standaloneMode}
+      resolvedDomain={resolvedDomain || hostname}
+    />
+  );
 }

@@ -273,34 +273,36 @@ export default function App() {
         )}
       </main>
 
-      <footer className={`border-t ${footerTokens.border} ${footerTokens.surfaceBg} ${footerTokens.textSecondary}`}>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
-          <p className={footerTokens.textMuted}>
-            © {new Date().getFullYear()} Fieldcraft Studio. Responsive Multi-Domain Showcase & CMS.
-          </p>
-          <div className="flex flex-wrap items-center gap-5">
-            {pages
-              .filter((p) => p.published)
-              .map((p) => (
-                <button
-                  key={p.slug}
-                  type="button"
-                  onClick={() => navigate(`/p/${p.slug}`, { view: 'page', slug: p.slug })}
-                  className="hover:underline"
-                >
-                  {p.name}
-                </button>
-              ))}
-            <button
-              type="button"
-              onClick={() => navigate('/admin', { view: 'admin' })}
-              className="font-semibold hover:underline"
-            >
-              Admin Studio
-            </button>
+      {route.view !== 'page' && (
+        <footer className={`border-t ${footerTokens.border} ${footerTokens.surfaceBg} ${footerTokens.textSecondary}`}>
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs">
+            <p className={footerTokens.textMuted}>
+              © {new Date().getFullYear()} Fieldcraft Studio. Responsive Multi-Domain Showcase &amp; CMS.
+            </p>
+            <div className="flex flex-wrap items-center gap-5">
+              {pages
+                .filter((p) => p.published)
+                .map((p) => (
+                  <button
+                    key={p.slug}
+                    type="button"
+                    onClick={() => navigate(`/p/${p.slug}`, { view: 'page', slug: p.slug })}
+                    className="hover:underline"
+                  >
+                    {p.name}
+                  </button>
+                ))}
+              <button
+                type="button"
+                onClick={() => navigate('/admin', { view: 'admin' })}
+                className="font-semibold hover:underline"
+              >
+                Admin Studio
+              </button>
+            </div>
           </div>
-        </div>
-      </footer>
+        </footer>
+      )}
     </div>
   );
 }

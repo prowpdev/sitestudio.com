@@ -10,8 +10,11 @@ import type {
   DailyTrafficPoint,
   IndustryType,
   InquiryRecord,
+  LogoMarkStyle,
   PageBlock,
+  PageBrandingConfig,
   PageDocument,
+  SocialPlatform,
 } from './src/types/page';
 import {
   DEFAULT_INDUSTRY_PAGES,
@@ -84,6 +87,134 @@ function sanitizeServerUrl(raw?: string): string {
     return '';
   }
   return '';
+}
+
+function sanitizeHashTarget(raw: unknown, fallback = '#cta'): string {
+  if (typeof raw !== 'string') return fallback;
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('#') || trimmed.length < 2) return fallback;
+  return trimmed.slice(0, 80);
+}
+
+const VALID_LOGO_STYLES: LogoMarkStyle[] = ['monogram', 'arch', 'botanical', 'grid', 'crest'];
+const VALID_SOCIAL_PLATFORMS: SocialPlatform[] = [
+  'instagram',
+  'facebook',
+  'x',
+  'linkedin',
+  'youtube',
+  'tiktok',
+  'website',
+];
+
+function sanitizeBranding(
+  raw: unknown,
+  existing?: PageBrandingConfig
+): PageBrandingConfig | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const b = raw as Record<string, unknown>;
+
+  const logoUrl =
+    typeof b.logoUrl === 'string' ? sanitizeServerUrl(b.logoUrl) : undefined;
+  const logoMarkStyle = VALID_LOGO_STYLES.includes(b.logoMarkStyle as LogoMarkStyle)
+    ? (b.logoMarkStyle as LogoMarkStyle)
+    : undefined;
+
+  const navLinks = Array.isArray(b.navLinks)
+    ? b.navLinks
+        .slice(0, 5)
+        .map((item) => {
+          const rec = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
+          const label = String(rec.label || '').trim().slice(0, 48);
+          if (!label) return null;
+          return {
+            label,
+            target: sanitizeHashTarget(rec.target, '#section-0'),
+          };
+        })
+        .filter((item): item is { label: string; target: string } => item !== null)
+    : undefined;
+
+  const footerColumns = Array.isArray(b.footerColumns)
+    ? b.footerColumns
+        .slice(0, 3)
+        .map((col) => {
+          const rec = col && typeof col === 'object' ? (col as Record<string, unknown>) : {};
+          const heading = String(rec.heading || '').trim().slice(0, 60);
+          const links = Array.isArray(rec.links)
+            ? rec.links
+                .slice(0, 6)
+                .map((lnk) => {
+                  const lRec =
+                    lnk && typeof lnk === 'object' ? (lnk as Record<string, unknown>) : {};
+                  const label = String(lRec.label || '').trim().slice(0, 50);
+                  if (!label) return null;
+                  const rawHref = typeof lRec.href === 'string' ? lRec.href.trim() : '';
+                  const href = rawHref.startsWith('#')
+                    ? rawHref.slice(0, 80)
+                    : sanitizeServerUrl(rawHref) || '#cta';
+                  return { label, href };
+                })
+                .filter((lnk): lnk is { label: string; href: string } => lnk !== null)
+            : [];
+          if (!heading || links.length === 0) return null;
+          return { heading, links };
+        })
+        .filter(
+          (col): col is { heading: string; links: { label: string; href: string }[] } =>
+            col !== null
+        )
+    : existing?.footerColumns;
+
+  const socialLinks = Array.isArray(b.socialLinks)
+    ? b.socialLinks
+        .slice(0, 7)
+        .map((item) => {
+          const rec = item && typeof item === 'object' ? (item as Record<string, unknown>) : {};
+          const platform = rec.platform as SocialPlatform;
+          if (!VALID_SOCIAL_PLATFORMS.includes(platform)) return null;
+          const url = sanitizeServerUrl(typeof rec.url === 'string' ? rec.url : '');
+          if (!url) return null;
+          const label =
+            typeof rec.label === 'string' && rec.label.trim()
+              ? rec.label.trim().slice(0, 60)
+              : undefined;
+          return { platform, url, ...(label ? { label } : {}) };
+        })
+        .filter(
+          (item): item is { platform: SocialPlatform; url: string; label?: string } =>
+            item !== null
+        )
+    : undefined;
+
+  return {
+    ...(logoUrl ? { logoUrl } : {}),
+    ...(logoMarkStyle ? { logoMarkStyle } : {}),
+    ...(typeof b.headerCtaLabel === 'string'
+      ? { headerCtaLabel: b.headerCtaLabel.trim().slice(0, 60) }
+      : {}),
+    ...(typeof b.headerCtaTarget === 'string'
+      ? { headerCtaTarget: sanitizeHashTarget(b.headerCtaTarget, '#cta') }
+      : {}),
+    ...(navLinks ? { navLinks } : {}),
+    ...(typeof b.footerTagline === 'string'
+      ? { footerTagline: b.footerTagline.trim().slice(0, 240) }
+      : {}),
+    ...(typeof b.footerAddress === 'string'
+      ? { footerAddress: b.footerAddress.trim().slice(0, 200) }
+      : {}),
+    ...(typeof b.footerHours === 'string'
+      ? { footerHours: b.footerHours.trim().slice(0, 140) }
+      : {}),
+    ...(typeof b.footerPhone === 'string'
+      ? { footerPhone: b.footerPhone.trim().slice(0, 60) }
+      : {}),
+    ...(typeof b.footerEmail === 'string'
+      ? { footerEmail: b.footerEmail.trim().slice(0, 140) }
+      : {}),
+    ...(footerColumns ? { footerColumns } : {}),
+    ...(socialLinks ? { socialLinks } : {}),
+  };
 }
 
 function sanitizeBlocks(blocks: unknown): PageBlock[] {
@@ -298,6 +429,85 @@ function sanitizeBlocks(blocks: unknown): PageBlock[] {
             buttonLabel: String(b.buttonLabel || 'Submit Request').slice(0, 60),
             inquiryLabel: String(b.inquiryLabel || 'Preferred Date & Details').slice(0, 120),
           };
+        case 'promoBanner':
+          return {
+            id,
+            type: 'promoBanner',
+            eyebrow: String(b.eyebrow || '').slice(0, 100),
+            title: String(b.title || 'Seasonal Offer').slice(0, 200),
+            description: String(b.description || '').slice(0, 400),
+            ...(typeof b.offerCode === 'string' && b.offerCode.trim()
+              ? { offerCode: b.offerCode.trim().slice(0, 40) }
+              : {}),
+            ...(typeof b.validUntil === 'string' && b.validUntil.trim()
+              ? { validUntil: b.validUntil.trim().slice(0, 80) }
+              : {}),
+            ctaLabel: String(b.ctaLabel || 'Claim Offer').slice(0, 60),
+            ctaTarget: sanitizeHashTarget(b.ctaTarget, '#cta'),
+            ...(typeof b.imageUrl === 'string' && sanitizeServerUrl(b.imageUrl)
+              ? { imageUrl: sanitizeServerUrl(b.imageUrl) }
+              : {}),
+            ...(typeof b.imageAlt === 'string' && b.imageAlt.trim()
+              ? { imageAlt: b.imageAlt.trim().slice(0, 200) }
+              : {}),
+            variant:
+              b.variant === 'split' || b.variant === 'minimal' ? b.variant : 'accent',
+          };
+        case 'ctaBanner':
+          return {
+            id,
+            type: 'ctaBanner',
+            eyebrow: String(b.eyebrow || '').slice(0, 100),
+            title: String(b.title || 'Ready to Reserve?').slice(0, 200),
+            description: String(b.description || '').slice(0, 450),
+            primaryLabel: String(b.primaryLabel || 'Get Started').slice(0, 60),
+            primaryTarget: sanitizeHashTarget(b.primaryTarget, '#cta'),
+            ...(typeof b.secondaryLabel === 'string' && b.secondaryLabel.trim()
+              ? { secondaryLabel: b.secondaryLabel.trim().slice(0, 60) }
+              : {}),
+            ...(typeof b.secondaryTarget === 'string' && b.secondaryTarget.trim()
+              ? { secondaryTarget: sanitizeHashTarget(b.secondaryTarget, '#section-0') }
+              : {}),
+            highlights: Array.isArray(b.highlights)
+              ? b.highlights
+                  .slice(0, 6)
+                  .map((h) => String(h || '').trim().slice(0, 80))
+                  .filter(Boolean)
+              : [],
+            layout: b.layout === 'split' ? 'split' : 'centered',
+          };
+        case 'productCards':
+          return {
+            id,
+            type: 'productCards',
+            title: String(b.title || 'Curated Offerings').slice(0, 180),
+            subtitle: String(b.subtitle || '').slice(0, 350),
+            columns: b.columns === 2 ? 2 : 3,
+            items: Array.isArray(b.items)
+              ? b.items.slice(0, 12).map((item: Record<string, unknown>, i: number) => ({
+                  id:
+                    typeof item?.id === 'string' && item.id
+                      ? item.id.slice(0, 64)
+                      : `${id}-prd-${i + 1}`,
+                  category: String(item?.category || '').slice(0, 80),
+                  title: String(item?.title || 'Product Item').slice(0, 160),
+                  description: String(item?.description || '').slice(0, 350),
+                  price: String(item?.price || '$0').slice(0, 40),
+                  ...(typeof item?.compareAtPrice === 'string' && item.compareAtPrice.trim()
+                    ? { compareAtPrice: item.compareAtPrice.trim().slice(0, 40) }
+                    : {}),
+                  ...(typeof item?.badge === 'string' && item.badge.trim()
+                    ? { badge: item.badge.trim().slice(0, 40) }
+                    : {}),
+                  imageUrl: sanitizeServerUrl(
+                    typeof item?.imageUrl === 'string' ? item.imageUrl : ''
+                  ),
+                  imageAlt: String(item?.imageAlt || '').slice(0, 200),
+                  ctaLabel: String(item?.ctaLabel || 'Select').slice(0, 60),
+                  ctaTarget: sanitizeHashTarget(item?.ctaTarget, '#cta'),
+                }))
+              : [],
+          };
         default:
           return null;
       }
@@ -499,7 +709,10 @@ function seedInitialPages() {
     } else {
       try {
         const existing = JSON.parse(fs.readFileSync(blocksPath, 'utf8')) as PageDocument;
-        if (existing.updatedAt === '2026-11-30T08:00:00.000Z') {
+        if (
+          existing.updatedAt === '2026-11-30T08:00:00.000Z' ||
+          existing.updatedAt === '2026-11-30T14:25:00.000Z'
+        ) {
           writePageFilesToDisk(page);
         }
       } catch {
@@ -803,6 +1016,10 @@ async function startServer() {
           .replace(/[^a-z0-9-]/g, ''),
         noIndex: Boolean(body.seo?.noIndex),
       },
+      branding:
+        'branding' in body
+          ? sanitizeBranding(body.branding, existing.branding)
+          : existing.branding,
       blocks: sanitizeBlocks(body.blocks),
       deployment: nextDeployment,
       updatedAt: new Date().toISOString(),

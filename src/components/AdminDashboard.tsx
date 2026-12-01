@@ -15,6 +15,7 @@ import {
   Save,
   Search,
   Trash2,
+  Upload,
   X,
   Eye,
 } from 'lucide-react';
@@ -22,13 +23,17 @@ import type {
   AnalyticsSummary,
   ClientDomainRecord,
   IndustryType,
+  LogoMarkStyle,
+  PageBrandingConfig,
   PageDocument,
   PaletteId,
+  SocialPlatform,
 } from '../types/page';
 import { PALETTE_MAP } from '../lib/theme';
 import { AdminBlockEditor } from './AdminBlockEditor';
 import { AdminDomainDeployPanel } from './AdminDomainDeployPanel';
 import { BlockRenderer } from './BlockRenderer';
+import { BrandLogoMark, SocialPlatformIcon } from './PageChrome';
 
 interface AdminDashboardProps {
   pages: PageDocument[];
@@ -40,7 +45,7 @@ interface AdminDashboardProps {
 }
 
 type AdminSection = 'all-pages' | 'pages' | 'domains' | 'analytics' | 'inquiries';
-type EditorTab = 'blocks' | 'seo' | 'files' | 'preview';
+type EditorTab = 'blocks' | 'branding' | 'seo' | 'files' | 'preview';
 
 export function AdminDashboard({
   pages,
@@ -77,6 +82,7 @@ export function AdminDashboard({
     rendererContent: string;
   } | null>(null);
   const [filesLoading, setFilesLoading] = useState(false);
+  const [logoUploading, setLogoUploading] = useState(false);
 
   const [createOpen, setCreateOpen] = useState(false);
   const [newPageName, setNewPageName] = useState('');
@@ -355,6 +361,52 @@ export function AdminDashboard({
       return updater(prev);
     });
   };
+
+  const updateBranding = (updater: (prev: PageBrandingConfig) => PageBrandingConfig) => {
+    updateDraft((prev) => ({
+      ...prev,
+      branding: updater(prev.branding || {}),
+    }));
+  };
+
+  async function handleLogoUpload(file: File | undefined) {
+    if (!file || !draft) return;
+    setError('');
+    if (file.size > 4 * 1024 * 1024) {
+      setError('Logo image must be 4 MB or smaller.');
+      return;
+    }
+    setLogoUploading(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('Failed to read logo file.'));
+        reader.readAsDataURL(file);
+      });
+      const res = await fetch('/api/upload', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({
+          filename: file.name,
+          slug: draft.slug,
+          dataUrl,
+        }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body.url) {
+        throw new Error(body.error || 'Logo upload failed.');
+      }
+      updateBranding((prev) => ({ ...prev, logoUrl: body.url }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Logo upload failed.');
+    } finally {
+      setLogoUploading(false);
+    }
+  }
 
   const filteredAllPages = pages.filter((p) => {
     const q = pageSearch.trim().toLowerCase();
@@ -946,8 +998,8 @@ export function AdminDashboard({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <div className="inline-flex p-1 rounded-lg bg-slate-100 border border-slate-200">
-                      {(['blocks', 'seo', 'files', 'preview'] as EditorTab[]).map((tab) => (
+                    <div className="inline-flex flex-wrap p-1 rounded-lg bg-slate-100 border border-slate-200">
+                      {(['blocks', 'branding', 'seo', 'files', 'preview'] as EditorTab[]).map((tab) => (
                         <button
                           key={tab}
                           type="button"
@@ -960,6 +1012,8 @@ export function AdminDashboard({
                         >
                           {tab === 'blocks'
                             ? 'Blocks'
+                            : tab === 'branding'
+                            ? 'Header & Footer'
                             : tab === 'seo'
                             ? 'SEO & Theme'
                             : tab === 'files'
@@ -999,6 +1053,349 @@ export function AdminDashboard({
                       updateDraft((prev) => ({ ...prev, blocks: nextBlocks }))
                     }
                   />
+                )}
+
+                {editorTab === 'branding' && (
+                  <div className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 space-y-8">
+                    {/* Logo & Brand Mark */}
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between gap-4">
+                        <div>
+                          <h2 className="text-sm font-semibold text-slate-900">
+                            Brand Logo &amp; Page Header
+                          </h2>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Configure the logo emblem, custom image, anchor links, and primary button shown in this page&apos;s header.
+                          </p>
+                        </div>
+                        <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 shrink-0">
+                          <BrandLogoMark
+                            name={draft.name}
+                            palette={draft.theme.palette}
+                            logoUrl={draft.branding?.logoUrl}
+                            style={draft.branding?.logoMarkStyle || 'arch'}
+                            size="sm"
+                          />
+                          <span className="text-xs font-semibold text-slate-900">{draft.name}</span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label className="block space-y-1.5">
+                          <span className="text-xs font-medium text-slate-700">
+                            Vector Emblem Style (used when no image logo is uploaded)
+                          </span>
+                          <select
+                            value={draft.branding?.logoMarkStyle || 'arch'}
+                            onChange={(e) =>
+                              updateBranding((prev) => ({
+                                ...prev,
+                                logoMarkStyle: e.target.value as LogoMarkStyle,
+                              }))
+                            }
+                            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm bg-white"
+                          >
+                            <option value="arch">Architectural Arch</option>
+                            <option value="monogram">Brand Initial Monogram</option>
+                            <option value="botanical">Botanical Leaf</option>
+                            <option value="grid">Geometric Grid</option>
+                            <option value="crest">Shield Crest</option>
+                          </select>
+                        </label>
+
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-medium text-slate-700">
+                              Custom Logo Image URL (optional)
+                            </span>
+                            <label className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-slate-900 cursor-pointer">
+                              <Upload className="w-3 h-3" />
+                              <span>{logoUploading ? 'Uploading...' : 'Upload Logo'}</span>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp"
+                                className="sr-only"
+                                onChange={(e) => {
+                                  handleLogoUpload(e.target.files?.[0]);
+                                  e.target.value = '';
+                                }}
+                              />
+                            </label>
+                          </div>
+                          <input
+                            type="text"
+                            value={draft.branding?.logoUrl || ''}
+                            onChange={(e) =>
+                              updateBranding((prev) => ({ ...prev, logoUrl: e.target.value }))
+                            }
+                            placeholder="/uploads/... or https://..."
+                            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-mono"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label className="block space-y-1.5">
+                          <span className="text-xs font-medium text-slate-700">Header CTA Button Label</span>
+                          <input
+                            type="text"
+                            value={draft.branding?.headerCtaLabel || ''}
+                            onChange={(e) =>
+                              updateBranding((prev) => ({ ...prev, headerCtaLabel: e.target.value }))
+                            }
+                            placeholder="Book Visit"
+                            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"
+                          />
+                        </label>
+                        <label className="block space-y-1.5">
+                          <span className="text-xs font-medium text-slate-700">Header CTA Anchor Target</span>
+                          <input
+                            type="text"
+                            value={draft.branding?.headerCtaTarget || ''}
+                            onChange={(e) =>
+                              updateBranding((prev) => ({ ...prev, headerCtaTarget: e.target.value }))
+                            }
+                            placeholder={`#${draft.slug}-cta`}
+                            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-mono"
+                          />
+                        </label>
+                      </div>
+
+                      {/* Header Nav Links */}
+                      <div className="space-y-2.5 pt-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs font-medium text-slate-700">
+                            Header Navigation Links (up to 5)
+                          </span>
+                          {(draft.branding?.navLinks?.length || 0) < 5 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateBranding((prev) => ({
+                                  ...prev,
+                                  navLinks: [
+                                    ...(prev.navLinks || []),
+                                    { label: 'Section', target: `#${draft.slug}-cta` },
+                                  ],
+                                }))
+                              }
+                              className="text-xs font-medium text-slate-800 hover:underline"
+                            >
+                              + Add Link
+                            </button>
+                          )}
+                        </div>
+                        <div className="space-y-2">
+                          {(draft.branding?.navLinks || []).map((link, idx) => (
+                            <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                              <input
+                                type="text"
+                                value={link.label}
+                                onChange={(e) => {
+                                  const next = [...(draft.branding?.navLinks || [])];
+                                  next[idx] = { ...link, label: e.target.value };
+                                  updateBranding((prev) => ({ ...prev, navLinks: next }));
+                                }}
+                                placeholder="Link Label"
+                                className="sm:col-span-5 px-3 py-1.5 rounded-md border border-slate-300 text-xs"
+                              />
+                              <input
+                                type="text"
+                                value={link.target}
+                                onChange={(e) => {
+                                  const next = [...(draft.branding?.navLinks || [])];
+                                  next[idx] = { ...link, target: e.target.value };
+                                  updateBranding((prev) => ({ ...prev, navLinks: next }));
+                                }}
+                                placeholder="#section-id"
+                                className="sm:col-span-6 px-3 py-1.5 rounded-md border border-slate-300 text-xs font-mono"
+                              />
+                              <button
+                                type="button"
+                                aria-label="Remove nav link"
+                                onClick={() =>
+                                  updateBranding((prev) => ({
+                                    ...prev,
+                                    navLinks: (prev.navLinks || []).filter((_, i) => i !== idx),
+                                  }))
+                                }
+                                className="sm:col-span-1 p-1.5 text-slate-400 hover:text-red-600 justify-self-end"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Footer Contact & Description */}
+                    <div className="border-t border-slate-200 pt-6 space-y-4">
+                      <h2 className="text-sm font-semibold text-slate-900">
+                        Modern Footer Layout &amp; Business Details
+                      </h2>
+                      <label className="block space-y-1.5">
+                        <span className="text-xs font-medium text-slate-700">Footer Brand Summary</span>
+                        <textarea
+                          rows={2}
+                          value={draft.branding?.footerTagline || ''}
+                          onChange={(e) =>
+                            updateBranding((prev) => ({ ...prev, footerTagline: e.target.value }))
+                          }
+                          placeholder={draft.tagline}
+                          className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"
+                        />
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <label className="block space-y-1.5">
+                          <span className="text-xs font-medium text-slate-700">Street Address</span>
+                          <input
+                            type="text"
+                            value={draft.branding?.footerAddress || ''}
+                            onChange={(e) =>
+                              updateBranding((prev) => ({ ...prev, footerAddress: e.target.value }))
+                            }
+                            placeholder="123 Main St, Suite 200"
+                            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"
+                          />
+                        </label>
+                        <label className="block space-y-1.5">
+                          <span className="text-xs font-medium text-slate-700">Operating Hours</span>
+                          <input
+                            type="text"
+                            value={draft.branding?.footerHours || ''}
+                            onChange={(e) =>
+                              updateBranding((prev) => ({ ...prev, footerHours: e.target.value }))
+                            }
+                            placeholder="Mon – Sat · 8:00 AM – 6:00 PM"
+                            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"
+                          />
+                        </label>
+                        <label className="block space-y-1.5">
+                          <span className="text-xs font-medium text-slate-700">Phone Number</span>
+                          <input
+                            type="text"
+                            value={draft.branding?.footerPhone || ''}
+                            onChange={(e) =>
+                              updateBranding((prev) => ({ ...prev, footerPhone: e.target.value }))
+                            }
+                            placeholder="(206) 555-0184"
+                            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm tabular-nums"
+                          />
+                        </label>
+                        <label className="block space-y-1.5">
+                          <span className="text-xs font-medium text-slate-700">Public Contact Email</span>
+                          <input
+                            type="email"
+                            value={draft.branding?.footerEmail || ''}
+                            onChange={(e) =>
+                              updateBranding((prev) => ({ ...prev, footerEmail: e.target.value }))
+                            }
+                            placeholder={`hello@${draft.slug}.example.com`}
+                            className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Social Link Icons */}
+                    <div className="border-t border-slate-200 pt-6 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <h2 className="text-sm font-semibold text-slate-900">
+                            Social Link Icons
+                          </h2>
+                          <p className="text-xs text-slate-500">
+                            Rendered as accessible icon links inside the page footer.
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateBranding((prev) => ({
+                              ...prev,
+                              socialLinks: [
+                                ...(prev.socialLinks || []),
+                                {
+                                  platform: 'instagram',
+                                  url: `https://instagram.com/${draft.slug}`,
+                                  label: 'Instagram',
+                                },
+                              ],
+                            }))
+                          }
+                          className="text-xs font-medium text-slate-800 hover:underline"
+                        >
+                          + Add Social Link
+                        </button>
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {(draft.branding?.socialLinks || []).map((social, idx) => (
+                          <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-lg border border-slate-200 p-2.5 bg-slate-50/50">
+                            <div className="sm:col-span-3 flex items-center gap-2">
+                              <span className="w-7 h-7 rounded-md bg-white border border-slate-200 flex items-center justify-center shrink-0 text-slate-700">
+                                <SocialPlatformIcon platform={social.platform} />
+                              </span>
+                              <select
+                                value={social.platform}
+                                onChange={(e) => {
+                                  const next = [...(draft.branding?.socialLinks || [])];
+                                  const platform = e.target.value as SocialPlatform;
+                                  next[idx] = { ...social, platform };
+                                  updateBranding((prev) => ({ ...prev, socialLinks: next }));
+                                }}
+                                className="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs bg-white"
+                              >
+                                <option value="instagram">Instagram</option>
+                                <option value="facebook">Facebook</option>
+                                <option value="x">X (Twitter)</option>
+                                <option value="linkedin">LinkedIn</option>
+                                <option value="youtube">YouTube</option>
+                                <option value="tiktok">TikTok</option>
+                                <option value="website">Website</option>
+                              </select>
+                            </div>
+                            <input
+                              type="url"
+                              value={social.url}
+                              onChange={(e) => {
+                                const next = [...(draft.branding?.socialLinks || [])];
+                                next[idx] = { ...social, url: e.target.value };
+                                updateBranding((prev) => ({ ...prev, socialLinks: next }));
+                              }}
+                              placeholder="https://..."
+                              className="sm:col-span-6 px-3 py-1.5 rounded-md border border-slate-300 text-xs font-mono bg-white"
+                            />
+                            <input
+                              type="text"
+                              value={social.label || ''}
+                              onChange={(e) => {
+                                const next = [...(draft.branding?.socialLinks || [])];
+                                next[idx] = { ...social, label: e.target.value };
+                                updateBranding((prev) => ({ ...prev, socialLinks: next }));
+                              }}
+                              placeholder="Aria label"
+                              className="sm:col-span-2 px-2.5 py-1.5 rounded-md border border-slate-300 text-xs bg-white"
+                            />
+                            <button
+                              type="button"
+                              aria-label="Remove social link"
+                              onClick={() =>
+                                updateBranding((prev) => ({
+                                  ...prev,
+                                  socialLinks: (prev.socialLinks || []).filter((_, i) => i !== idx),
+                                }))
+                              }
+                              className="sm:col-span-1 p-1.5 text-slate-400 hover:text-red-600 justify-self-end"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
                 )}
 
                 {editorTab === 'seo' && (

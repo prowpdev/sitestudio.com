@@ -12,10 +12,13 @@ import {
   Image as ImageIcon,
   Images,
   LayoutGrid,
+  Megaphone,
   MessageSquare,
   Plus,
+  ShoppingBag,
   SlidersHorizontal,
   Star,
+  Tag,
   Trash2,
   Type,
   Upload,
@@ -40,6 +43,9 @@ const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
   masonryGallery: 'Masonry Gallery',
   imageSlider: 'Image Slider',
   cardsSlider: 'Cards Slider',
+  promoBanner: 'Promo Section',
+  ctaBanner: 'CTA Banner',
+  productCards: 'Product Cards',
   googleTestimonials: 'Google Reviews',
   media: 'Embedded Media',
   cta: 'Inquiry Form',
@@ -315,6 +321,81 @@ export function AdminBlockEditor({
           posterUrl: STUDIO_ASSETS[3].url,
           durationLabel: '2 min Preview',
         };
+      case 'promoBanner':
+        return {
+          id,
+          type: 'promoBanner',
+          eyebrow: 'Limited Seasonal Offer',
+          title: 'Complimentary Upgrade on Direct Bookings',
+          description: 'Use this promotional offer code when scheduling your appointment or reservation.',
+          offerCode: 'SEASON15',
+          validUntil: 'Limited Time',
+          ctaLabel: 'Claim Offer',
+          ctaTarget: '#cta',
+          imageUrl: STUDIO_ASSETS[0].url,
+          imageAlt: 'Promotional highlight',
+          variant: 'accent',
+        };
+      case 'ctaBanner':
+        return {
+          id,
+          type: 'ctaBanner',
+          eyebrow: 'Direct Reservations',
+          title: 'Ready to schedule your visit?',
+          description: 'Connect directly with our team for confirmed dates and transparent pricing.',
+          primaryLabel: 'Book Availability',
+          primaryTarget: '#cta',
+          secondaryLabel: 'View Hours',
+          secondaryTarget: '#page-footer',
+          highlights: ['Same-Day Confirmation', 'Transparent Pricing', 'Flexible Dates'],
+          layout: 'split',
+        };
+      case 'productCards':
+        return {
+          id,
+          type: 'productCards',
+          title: 'Curated Offerings & Packages',
+          subtitle: 'Select any item below to pre-fill an order or consultation inquiry.',
+          columns: 3,
+          items: [
+            {
+              id: `${id}-p1`,
+              category: 'Signature',
+              title: 'Featured Starter Package',
+              description: 'Comprehensive introductory offering designed for first-time guests.',
+              price: '$145',
+              compareAtPrice: '$180',
+              badge: 'Popular',
+              imageUrl: STUDIO_ASSETS[10]?.url || STUDIO_ASSETS[0].url,
+              imageAlt: 'Featured product package',
+              ctaLabel: 'Select Option',
+              ctaTarget: '#cta',
+            },
+            {
+              id: `${id}-p2`,
+              category: 'Collection',
+              title: 'Artisan Reserve Edition',
+              description: 'Small-batch seasonal release crafted with natural regional ingredients.',
+              price: '$68',
+              imageUrl: STUDIO_ASSETS[11]?.url || STUDIO_ASSETS[2].url,
+              imageAlt: 'Artisan edition product',
+              ctaLabel: 'Order Now',
+              ctaTarget: '#cta',
+            },
+            {
+              id: `${id}-p3`,
+              category: 'Gift Voucher',
+              title: 'Private Experience Pass',
+              description: 'Redeemable year-round for appointments, tastings, or studio goods.',
+              price: '$220',
+              badge: 'Gift Ready',
+              imageUrl: STUDIO_ASSETS[12]?.url || STUDIO_ASSETS[4].url,
+              imageAlt: 'Private experience gift voucher',
+              ctaLabel: 'Request Gift',
+              ctaTarget: '#cta',
+            },
+          ],
+        };
       case 'cta':
         return {
           id,
@@ -521,6 +602,12 @@ function renderBlockIcon(type: BlockType) {
       return <GalleryHorizontal className="w-3.5 h-3.5" />;
     case 'cardsSlider':
       return <Columns3 className="w-3.5 h-3.5" />;
+    case 'promoBanner':
+      return <Tag className="w-3.5 h-3.5" />;
+    case 'ctaBanner':
+      return <Megaphone className="w-3.5 h-3.5" />;
+    case 'productCards':
+      return <ShoppingBag className="w-3.5 h-3.5" />;
     case 'googleTestimonials':
       return <Star className="w-3.5 h-3.5" />;
     case 'media':
@@ -548,6 +635,12 @@ function getBlockSummary(block: PageBlock): string {
       return `${block.title} (${block.slides.length} slides)`;
     case 'cardsSlider':
       return `${block.title} (${block.cards.length} cards)`;
+    case 'promoBanner':
+      return `${block.title}${block.offerCode ? ` · Code ${block.offerCode}` : ''}`;
+    case 'ctaBanner':
+      return `${block.title} (${block.primaryLabel})`;
+    case 'productCards':
+      return `${block.title} (${block.items.length} products)`;
     case 'googleTestimonials':
       return `${block.title} (${block.overallRating.toFixed(1)}★ · ${block.items.length} reviews)`;
     case 'media':
@@ -1770,6 +1863,436 @@ function BlockFieldEditor({
             onUpload={onUpload}
             onChange={(url) => onChange({ ...block, posterUrl: url })}
           />
+        </div>
+      );
+
+    case 'promoBanner':
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Eyebrow Label</span>
+              <input
+                type="text"
+                value={block.eyebrow}
+                onChange={(e) => onChange({ ...block, eyebrow: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Promo Layout Style</span>
+              <select
+                value={block.variant}
+                onChange={(e) =>
+                  onChange({
+                    ...block,
+                    variant: e.target.value as 'accent' | 'split' | 'minimal',
+                  })
+                }
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              >
+                <option value="accent">Solid Accent Banner</option>
+                <option value="split">Split Card + Side Image</option>
+                <option value="minimal">Subtle Tinted Card</option>
+              </select>
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Offer Headline</span>
+            <input
+              type="text"
+              value={block.title}
+              onChange={(e) => onChange({ ...block, title: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Offer Details</span>
+            <textarea
+              rows={2}
+              value={block.description}
+              onChange={(e) => onChange({ ...block, description: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Promo Code</span>
+              <input
+                type="text"
+                value={block.offerCode || ''}
+                onChange={(e) => onChange({ ...block, offerCode: e.target.value })}
+                placeholder="SEASON15"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Validity Note</span>
+              <input
+                type="text"
+                value={block.validUntil || ''}
+                onChange={(e) => onChange({ ...block, validUntil: e.target.value })}
+                placeholder="Through Spring"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">CTA Label</span>
+              <input
+                type="text"
+                value={block.ctaLabel}
+                onChange={(e) => onChange({ ...block, ctaLabel: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Target Section</span>
+              <input
+                type="text"
+                value={block.ctaTarget}
+                onChange={(e) => onChange({ ...block, ctaTarget: e.target.value })}
+                placeholder="#cta"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono"
+              />
+            </label>
+          </div>
+          {block.variant === 'split' && (
+            <ImageSelectorField
+              label="Split Promo Feature Image"
+              value={block.imageUrl || ''}
+              uploadKey={`${block.id}-promo`}
+              uploadingKey={uploadingKey}
+              onUpload={onUpload}
+              onChange={(url) => onChange({ ...block, imageUrl: url })}
+            />
+          )}
+        </div>
+      );
+
+    case 'ctaBanner':
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Eyebrow</span>
+              <input
+                type="text"
+                value={block.eyebrow}
+                onChange={(e) => onChange({ ...block, eyebrow: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Alignment</span>
+              <select
+                value={block.layout}
+                onChange={(e) =>
+                  onChange({ ...block, layout: e.target.value as 'centered' | 'split' })
+                }
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              >
+                <option value="split">Split (Copy Left · Buttons Right)</option>
+                <option value="centered">Centered Feature Banner</option>
+              </select>
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Banner Headline</span>
+            <input
+              type="text"
+              value={block.title}
+              onChange={(e) => onChange({ ...block, title: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Supporting Copy</span>
+            <textarea
+              rows={2}
+              value={block.description}
+              onChange={(e) => onChange({ ...block, description: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Primary Button Label</span>
+              <input
+                type="text"
+                value={block.primaryLabel}
+                onChange={(e) => onChange({ ...block, primaryLabel: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Primary Target (#section)</span>
+              <input
+                type="text"
+                value={block.primaryTarget}
+                onChange={(e) => onChange({ ...block, primaryTarget: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Secondary Button Label (Optional)</span>
+              <input
+                type="text"
+                value={block.secondaryLabel || ''}
+                onChange={(e) => onChange({ ...block, secondaryLabel: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Secondary Target (#section)</span>
+              <input
+                type="text"
+                value={block.secondaryTarget || ''}
+                onChange={(e) => onChange({ ...block, secondaryTarget: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono"
+              />
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">
+              Inline Highlights (comma-separated, up to 4)
+            </span>
+            <input
+              type="text"
+              value={(block.highlights || []).join(', ')}
+              onChange={(e) =>
+                onChange({
+                  ...block,
+                  highlights: e.target.value
+                    .split(',')
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .slice(0, 4),
+                })
+              }
+              placeholder="Same-Week Visits, Transparent Pricing, Direct Booking"
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+        </div>
+      );
+
+    case 'productCards':
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="block space-y-1 sm:col-span-2">
+              <span className="text-xs font-medium text-slate-700">Section Heading</span>
+              <input
+                type="text"
+                value={block.title}
+                onChange={(e) => onChange({ ...block, title: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Grid Columns</span>
+              <select
+                value={block.columns || 3}
+                onChange={(e) =>
+                  onChange({ ...block, columns: Number(e.target.value) === 2 ? 2 : 3 })
+                }
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              >
+                <option value={3}>3 Columns</option>
+                <option value={2}>2 Columns</option>
+              </select>
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Subtitle</span>
+            <input
+              type="text"
+              value={block.subtitle}
+              onChange={(e) => onChange({ ...block, subtitle: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-700">
+              Product / Service Cards ({block.items.length})
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...block,
+                  items: [
+                    ...block.items,
+                    {
+                      id: `prod-${Date.now().toString(36)}`,
+                      category: 'Featured',
+                      title: 'New Offering',
+                      description: 'Brief product or package description.',
+                      price: '$120',
+                      imageUrl: STUDIO_ASSETS[(block.items.length + 10) % STUDIO_ASSETS.length].url,
+                      imageAlt: 'Product showcase',
+                      ctaLabel: 'Select',
+                      ctaTarget: '#cta',
+                    },
+                  ],
+                })
+              }
+              className="text-xs font-medium text-slate-800 hover:underline"
+            >
+              + Add Product Card
+            </button>
+          </div>
+
+          {block.items.map((item, idx) => (
+            <div key={item.id} className="rounded-lg border border-slate-200 bg-white p-3 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-600 tabular-nums">
+                  Product {idx + 1}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={idx === 0}
+                    onClick={() => {
+                      const next = [...block.items];
+                      [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                      onChange({ ...block, items: next });
+                    }}
+                    className="p-1 text-slate-400 hover:text-slate-800 disabled:opacity-30"
+                    aria-label="Move product up"
+                  >
+                    <ArrowUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === block.items.length - 1}
+                    onClick={() => {
+                      const next = [...block.items];
+                      [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                      onChange({ ...block, items: next });
+                    }}
+                    className="p-1 text-slate-400 hover:text-slate-800 disabled:opacity-30"
+                    aria-label="Move product down"
+                  >
+                    <ArrowDown className="w-3.5 h-3.5" />
+                  </button>
+                  {block.items.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...block,
+                          items: block.items.filter((_, i) => i !== idx),
+                        })
+                      }
+                      className="p-1 text-slate-400 hover:text-red-600"
+                      aria-label="Remove product card"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input
+                  type="text"
+                  value={item.category}
+                  onChange={(e) => {
+                    const next = [...block.items];
+                    next[idx] = { ...item, category: e.target.value };
+                    onChange({ ...block, items: next });
+                  }}
+                  placeholder="Category"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+                />
+                <input
+                  type="text"
+                  value={item.price}
+                  onChange={(e) => {
+                    const next = [...block.items];
+                    next[idx] = { ...item, price: e.target.value };
+                    onChange({ ...block, items: next });
+                  }}
+                  placeholder="Price ($145)"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs font-semibold tabular-nums"
+                />
+                <input
+                  type="text"
+                  value={item.compareAtPrice || ''}
+                  onChange={(e) => {
+                    const next = [...block.items];
+                    next[idx] = { ...item, compareAtPrice: e.target.value };
+                    onChange({ ...block, items: next });
+                  }}
+                  placeholder="Was ($180)"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs tabular-nums"
+                />
+                <input
+                  type="text"
+                  value={item.badge || ''}
+                  onChange={(e) => {
+                    const next = [...block.items];
+                    next[idx] = { ...item, badge: e.target.value };
+                    onChange({ ...block, items: next });
+                  }}
+                  placeholder="Status Tag (Popular)"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={item.title}
+                  onChange={(e) => {
+                    const next = [...block.items];
+                    next[idx] = { ...item, title: e.target.value };
+                    onChange({ ...block, items: next });
+                  }}
+                  placeholder="Product Title"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-sm"
+                />
+                <input
+                  type="text"
+                  value={item.ctaLabel}
+                  onChange={(e) => {
+                    const next = [...block.items];
+                    next[idx] = { ...item, ctaLabel: e.target.value };
+                    onChange({ ...block, items: next });
+                  }}
+                  placeholder="Button Label (Order Kit)"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+                />
+              </div>
+
+              <textarea
+                rows={2}
+                value={item.description}
+                onChange={(e) => {
+                  const next = [...block.items];
+                  next[idx] = { ...item, description: e.target.value };
+                  onChange({ ...block, items: next });
+                }}
+                placeholder="Product description"
+                className="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+              />
+
+              <ImageSelectorField
+                label="Product Photo"
+                value={item.imageUrl}
+                uploadKey={`${item.id}-prod`}
+                uploadingKey={uploadingKey}
+                onUpload={onUpload}
+                onChange={(url) => {
+                  const next = [...block.items];
+                  next[idx] = { ...item, imageUrl: url };
+                  onChange({ ...block, items: next });
+                }}
+              />
+            </div>
+          ))}
         </div>
       );
 

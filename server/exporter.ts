@@ -27,6 +27,7 @@ function getNewestSourceMtimeMs(rootDir: string): number {
     'src/lib/domainResolver.ts',
     'src/types/page.ts',
     'src/components/BlockRenderer.tsx',
+    'src/components/PageChrome.tsx',
     'src/components/DynamicPageRenderer.tsx',
     'src/components/NotFoundPage.tsx',
     'src/components/ResilientImage.tsx',
@@ -171,6 +172,13 @@ function collectAndRewriteAssets(
   };
 
   const cloned: PageDocument = structuredClone(page);
+  if (cloned.branding?.logoUrl) {
+    cloned.branding = {
+      ...cloned.branding,
+      logoUrl: mapAssetUrl(cloned.branding.logoUrl),
+    };
+  }
+
   cloned.blocks = cloned.blocks.map((block): PageBlock => {
     switch (block.type) {
       case 'heading':
@@ -201,6 +209,19 @@ function collectAndRewriteAssets(
         return {
           ...block,
           cards: block.cards.map((c) => ({ ...c, imageUrl: mapAssetUrl(c.imageUrl) })),
+        };
+      case 'promoBanner':
+        return {
+          ...block,
+          imageUrl: block.imageUrl ? mapAssetUrl(block.imageUrl) : '',
+        };
+      case 'productCards':
+        return {
+          ...block,
+          items: block.items.map((item) => ({
+            ...item,
+            imageUrl: mapAssetUrl(item.imageUrl),
+          })),
         };
       case 'media':
         return { ...block, posterUrl: mapAssetUrl(block.posterUrl) };
@@ -241,6 +262,14 @@ function collectAndRewriteAssets(
       }
       if (block.type === 'cardsSlider' && block.cards[0]?.imageUrl) {
         ogImagePath = block.cards[0].imageUrl;
+        break;
+      }
+      if (block.type === 'productCards' && block.items[0]?.imageUrl) {
+        ogImagePath = block.items[0].imageUrl;
+        break;
+      }
+      if (block.type === 'promoBanner' && block.imageUrl) {
+        ogImagePath = block.imageUrl;
         break;
       }
     }

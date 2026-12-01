@@ -1,23 +1,30 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   ArrowRight,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Film,
   Play,
   Star,
+  Tag,
   X,
 } from 'lucide-react';
-import type { PageBlock, PageDocument } from '../types/page';
-import { getSafeVideoEmbedUrl, PALETTE_MAP } from '../lib/theme';
+import type { PageBlock, PageDocument, ProductCardItem } from '../types/page';
+import { getSafeVideoEmbedUrl, PALETTE_MAP, sanitizeMediaUrl } from '../lib/theme';
 import { ResilientImage } from './ResilientImage';
+import { ClientPageFooter, ClientPageHeader } from './PageChrome';
 
 interface BlockRendererProps {
   page: PageDocument;
   onInquirySubmitted?: (slug: string) => void;
   previewMode?: boolean;
   standaloneMode?: boolean;
+  showChrome?: boolean;
+  stickyHeader?: boolean;
+  resolvedDomain?: string;
 }
 
 export function BlockRenderer({
@@ -25,36 +32,58 @@ export function BlockRenderer({
   onInquirySubmitted,
   previewMode = false,
   standaloneMode = false,
+  showChrome = true,
+  stickyHeader = false,
+  resolvedDomain,
 }: BlockRendererProps) {
   const tokens = PALETTE_MAP[page.theme.palette] || PALETTE_MAP['stone-cobalt'];
   const headingFontClass =
     page.theme.displayFont === 'serif' ? 'font-serif' : 'font-display';
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [selectedProductDetail, setSelectedProductDetail] = useState<string>('');
+
+  function handleSelectProduct(item: ProductCardItem) {
+    setSelectedProductId(item.id);
+    setSelectedProductDetail(`${item.title} (${item.price})`);
+  }
 
   return (
-    <div className={`${tokens.pageBg} ${tokens.textPrimary} min-h-screen transition-colors duration-200`}>
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-14 sm:space-y-20">
-        {page.blocks.length === 0 ? (
-          <div className={`rounded-xl border ${tokens.border} ${tokens.surfaceBg} p-12 text-center`}>
-            <p className={`text-base font-medium ${tokens.textSecondary}`}>
-              This page has no content blocks yet. Open the Admin Studio to add heading, text, gallery, slider, or review blocks.
-            </p>
-          </div>
-        ) : (
-          page.blocks.map((block, index) => (
-            <RenderSingleBlock
-              key={block.id || `${block.type}-${index}`}
-              block={block}
-              page={page}
-              tokens={tokens}
-              headingFontClass={headingFontClass}
-              isFirst={index === 0}
-              onInquirySubmitted={onInquirySubmitted}
-              previewMode={previewMode}
-              standaloneMode={standaloneMode}
-            />
-          ))
-        )}
-      </div>
+    <div
+      id="top"
+      className={`${tokens.pageBg} ${tokens.textPrimary} min-h-screen flex flex-col transition-colors duration-200`}
+    >
+      {showChrome && <ClientPageHeader page={page} sticky={stickyHeader} />}
+
+      <main className="flex-1 w-full">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 space-y-14 sm:space-y-20">
+          {page.blocks.length === 0 ? (
+            <div className={`rounded-xl border ${tokens.border} ${tokens.surfaceBg} p-12 text-center`}>
+              <p className={`text-base font-medium ${tokens.textSecondary}`}>
+                This page has no content blocks yet. Open the Admin Studio to add heading, text, gallery, slider, promo, product, or review blocks.
+              </p>
+            </div>
+          ) : (
+            page.blocks.map((block, index) => (
+              <RenderSingleBlock
+                key={block.id || `${block.type}-${index}`}
+                block={block}
+                page={page}
+                tokens={tokens}
+                headingFontClass={headingFontClass}
+                isFirst={index === 0}
+                onInquirySubmitted={onInquirySubmitted}
+                previewMode={previewMode}
+                standaloneMode={standaloneMode}
+                selectedProductId={selectedProductId}
+                selectedProductDetail={selectedProductDetail}
+                onSelectProduct={handleSelectProduct}
+              />
+            ))
+          )}
+        </div>
+      </main>
+
+      {showChrome && <ClientPageFooter page={page} resolvedDomain={resolvedDomain} />}
     </div>
   );
 }
@@ -68,6 +97,9 @@ interface SingleBlockProps {
   onInquirySubmitted?: (slug: string) => void;
   previewMode: boolean;
   standaloneMode: boolean;
+  selectedProductId: string | null;
+  selectedProductDetail: string;
+  onSelectProduct: (item: ProductCardItem) => void;
 }
 
 function RenderSingleBlock({
@@ -79,6 +111,9 @@ function RenderSingleBlock({
   onInquirySubmitted,
   previewMode,
   standaloneMode,
+  selectedProductId,
+  selectedProductDetail,
+  onSelectProduct,
 }: SingleBlockProps) {
   switch (block.type) {
     case 'heading': {
@@ -496,6 +531,38 @@ function RenderSingleBlock({
         />
       );
 
+    case 'promoBanner':
+      return (
+        <PromoBannerRenderer
+          block={block}
+          page={page}
+          tokens={tokens}
+          headingFontClass={headingFontClass}
+        />
+      );
+
+    case 'ctaBanner':
+      return (
+        <CtaBannerRenderer
+          block={block}
+          page={page}
+          tokens={tokens}
+          headingFontClass={headingFontClass}
+        />
+      );
+
+    case 'productCards':
+      return (
+        <ProductCardsRenderer
+          block={block}
+          page={page}
+          tokens={tokens}
+          headingFontClass={headingFontClass}
+          selectedProductId={selectedProductId}
+          onSelectProduct={onSelectProduct}
+        />
+      );
+
     case 'cta':
       return (
         <CtaInquiryBlock
@@ -506,6 +573,7 @@ function RenderSingleBlock({
           onInquirySubmitted={onInquirySubmitted}
           previewMode={previewMode}
           standaloneMode={standaloneMode}
+          prefilledDetail={selectedProductDetail}
         />
       );
   }
@@ -983,6 +1051,358 @@ function MediaPlayerBlock({
   );
 }
 
+function PromoBannerRenderer({
+  block,
+  page,
+  tokens,
+  headingFontClass,
+}: {
+  block: Extract<PageBlock, { type: 'promoBanner' }>;
+  page: PageDocument;
+  tokens: (typeof PALETTE_MAP)['stone-cobalt'];
+  headingFontClass: string;
+}) {
+  const [copied, setCopied] = useState(false);
+  const target = block.ctaTarget?.startsWith('#') ? block.ctaTarget : `#${page.slug}-cta`;
+  const hasSplitImage = block.variant === 'split' && Boolean(sanitizeMediaUrl(block.imageUrl));
+
+  function handleCopyCode() {
+    if (!block.offerCode) return;
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(block.offerCode).catch(() => {});
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  }
+
+  if (block.variant === 'accent') {
+    return (
+      <section
+        id={block.id}
+        className={`rounded-2xl ${tokens.accentBg} ${tokens.accentText} p-7 sm:p-10 lg:p-12`}
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+          <div className="space-y-3 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-medium opacity-85">
+              <span>{block.eyebrow}</span>
+              {block.validUntil && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="tabular-nums">{block.validUntil}</span>
+                </>
+              )}
+            </div>
+            <h2 className={`${headingFontClass} text-2xl sm:text-4xl font-semibold tracking-tight leading-tight text-balance`}>
+              {block.title}
+            </h2>
+            <p className="text-sm sm:text-base leading-relaxed opacity-90">
+              {block.description}
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end gap-3 shrink-0">
+            {block.offerCode && (
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-black/20 hover:bg-black/30 text-xs font-mono tracking-wider transition-colors whitespace-nowrap shrink-0"
+              >
+                <Tag className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{block.offerCode}</span>
+                {copied ? (
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5 opacity-80" aria-hidden="true" />
+                )}
+                <span className="font-sans font-medium">{copied ? 'Copied' : 'Copy'}</span>
+              </button>
+            )}
+            <a
+              href={target}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-white text-slate-900 hover:bg-slate-100 text-sm font-semibold transition-colors whitespace-nowrap shrink-0"
+            >
+              <span>{block.ctaLabel}</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      id={block.id}
+      className={`rounded-2xl border ${tokens.border} ${
+        block.variant === 'minimal' ? tokens.subtleBg : tokens.surfaceBg
+      } overflow-hidden`}
+    >
+      <div
+        className={`grid grid-cols-1 ${
+          hasSplitImage ? 'lg:grid-cols-12 items-stretch' : ''
+        }`}
+      >
+        <div
+          className={`${
+            hasSplitImage ? 'lg:col-span-7' : ''
+          } p-7 sm:p-10 flex flex-col justify-between gap-6`}
+        >
+          <div className="space-y-3">
+            <div className={`flex flex-wrap items-center gap-2 text-xs font-medium ${tokens.accentLink}`}>
+              <span>{block.eyebrow}</span>
+              {block.validUntil && (
+                <>
+                  <span aria-hidden="true" className={tokens.textMuted}>·</span>
+                  <span className={`tabular-nums ${tokens.textMuted}`}>{block.validUntil}</span>
+                </>
+              )}
+            </div>
+            <h2 className={`${headingFontClass} text-2xl sm:text-3xl font-semibold tracking-tight leading-snug text-balance`}>
+              {block.title}
+            </h2>
+            <p className={`text-sm sm:text-base leading-relaxed max-w-2xl ${tokens.textSecondary}`}>
+              {block.description}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <a
+              href={target}
+              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${tokens.accentBg} ${tokens.accentText} ${tokens.accentHover}`}
+            >
+              <span>{block.ctaLabel}</span>
+              <ArrowRight className="w-4 h-4" />
+            </a>
+            {block.offerCode && (
+              <button
+                type="button"
+                onClick={handleCopyCode}
+                className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border ${tokens.border} ${tokens.pageBg} text-xs font-mono font-medium transition-opacity hover:opacity-80 whitespace-nowrap shrink-0`}
+              >
+                <Tag className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{block.offerCode}</span>
+                <span className={`font-sans ${tokens.accentLink}`}>
+                  {copied ? 'Copied' : 'Copy Code'}
+                </span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {hasSplitImage && (
+          <div className={`lg:col-span-5 min-h-[240px] ${tokens.subtleBg}`}>
+            <ResilientImage
+              src={block.imageUrl}
+              alt={block.imageAlt || block.title}
+              fallbackClassName={tokens.subtleBg}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function CtaBannerRenderer({
+  block,
+  page,
+  tokens,
+  headingFontClass,
+}: {
+  block: Extract<PageBlock, { type: 'ctaBanner' }>;
+  page: PageDocument;
+  tokens: (typeof PALETTE_MAP)['stone-cobalt'];
+  headingFontClass: string;
+}) {
+  const primaryHref = block.primaryTarget?.startsWith('#')
+    ? block.primaryTarget
+    : `#${page.slug}-cta`;
+  const secondaryHref = block.secondaryTarget?.startsWith('#')
+    ? block.secondaryTarget
+    : '#page-footer';
+
+  return (
+    <section
+      id={block.id}
+      className={`rounded-2xl border ${tokens.border} ${tokens.subtleBg} p-7 sm:p-10 lg:p-12`}
+    >
+      <div
+        className={
+          block.layout === 'centered'
+            ? 'max-w-2xl mx-auto text-center space-y-5'
+            : 'flex flex-col lg:flex-row lg:items-center justify-between gap-8'
+        }
+      >
+        <div className={block.layout === 'centered' ? 'space-y-3' : 'space-y-3 max-w-2xl'}>
+          {block.eyebrow && (
+            <p className={`text-xs font-semibold tracking-wide ${tokens.accentLink}`}>
+              {block.eyebrow}
+            </p>
+          )}
+          <h2 className={`${headingFontClass} text-2xl sm:text-4xl font-semibold tracking-tight leading-tight text-balance`}>
+            {block.title}
+          </h2>
+          <p className={`text-sm sm:text-base leading-relaxed ${tokens.textSecondary}`}>
+            {block.description}
+          </p>
+          {block.highlights && block.highlights.length > 0 && (
+            <p
+              className={`text-xs font-medium pt-1 ${tokens.textMuted} ${
+                block.layout === 'centered' ? 'text-center' : ''
+              }`}
+            >
+              {block.highlights.join(' · ')}
+            </p>
+          )}
+        </div>
+
+        <div
+          className={`flex flex-wrap items-center gap-3 shrink-0 ${
+            block.layout === 'centered' ? 'justify-center pt-1' : ''
+          }`}
+        >
+          <a
+            href={primaryHref}
+            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${tokens.accentBg} ${tokens.accentText} ${tokens.accentHover}`}
+          >
+            <span>{block.primaryLabel}</span>
+            <ArrowRight className="w-4 h-4" />
+          </a>
+          {block.secondaryLabel && (
+            <a
+              href={secondaryHref}
+              className={`inline-flex items-center px-5 py-2.5 rounded-lg border ${tokens.border} ${tokens.surfaceBg} text-sm font-semibold hover:opacity-85 transition-opacity whitespace-nowrap shrink-0`}
+            >
+              {block.secondaryLabel}
+            </a>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ProductCardsRenderer({
+  block,
+  page,
+  tokens,
+  headingFontClass,
+  selectedProductId,
+  onSelectProduct,
+}: {
+  block: Extract<PageBlock, { type: 'productCards' }>;
+  page: PageDocument;
+  tokens: (typeof PALETTE_MAP)['stone-cobalt'];
+  headingFontClass: string;
+  selectedProductId: string | null;
+  onSelectProduct: (item: ProductCardItem) => void;
+}) {
+  const colsClass =
+    block.columns === 2
+      ? 'grid-cols-1 md:grid-cols-2'
+      : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3';
+
+  return (
+    <section id={block.id} className={`border-t ${tokens.border} pt-10 sm:pt-12 space-y-6`}>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-2 max-w-2xl">
+          <h2 className={`${headingFontClass} text-2xl sm:text-3xl font-semibold tracking-tight`}>
+            {block.title}
+          </h2>
+          {block.subtitle && (
+            <p className={`text-sm sm:text-base ${tokens.textSecondary}`}>{block.subtitle}</p>
+          )}
+        </div>
+        <span className={`text-xs tabular-nums ${tokens.textMuted} whitespace-nowrap shrink-0`}>
+          {block.items.length} curated offerings
+        </span>
+      </div>
+
+      <div className={`grid ${colsClass} gap-5 sm:gap-6`}>
+        {block.items.map((item) => {
+          const isSelected = selectedProductId === item.id;
+          const target = item.ctaTarget?.startsWith('#') ? item.ctaTarget : `#${page.slug}-cta`;
+
+          return (
+            <article
+              key={item.id}
+              className={`rounded-xl border ${
+                isSelected ? 'border-current ring-1 ring-current' : tokens.border
+              } ${tokens.surfaceBg} overflow-hidden flex flex-col justify-between transition-shadow`}
+            >
+              <div>
+                <div className={`aspect-[4/3] w-full overflow-hidden ${tokens.subtleBg}`}>
+                  <ResilientImage
+                    src={item.imageUrl}
+                    alt={item.imageAlt || item.title}
+                    fallbackClassName={tokens.subtleBg}
+                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                  />
+                </div>
+
+                <div className="p-5 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className={`uppercase tracking-wider font-medium ${tokens.textMuted}`}>
+                      {item.category}
+                    </span>
+                    {item.badge && (
+                      <span className={`font-medium ${tokens.accentLink} whitespace-nowrap shrink-0`}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className={`${headingFontClass} text-lg sm:text-xl font-semibold leading-snug`}>
+                    {item.title}
+                  </h3>
+
+                  <p className={`text-sm leading-relaxed ${tokens.textSecondary}`}>
+                    {item.description}
+                  </p>
+                </div>
+              </div>
+
+              <div className={`px-5 pb-5 pt-3 border-t ${tokens.border} flex items-center justify-between gap-4`}>
+                <div className="flex items-baseline gap-2 tabular-nums">
+                  <span className="text-base sm:text-lg font-bold">{item.price}</span>
+                  {item.compareAtPrice && (
+                    <span className={`text-xs line-through ${tokens.textMuted}`}>
+                      {item.compareAtPrice}
+                    </span>
+                  )}
+                </div>
+
+                <a
+                  href={target}
+                  onClick={() => onSelectProduct(item)}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                    isSelected
+                      ? `${tokens.accentBg} ${tokens.accentText}`
+                      : `border ${tokens.border} ${tokens.subtleBg} hover:opacity-80`
+                  }`}
+                >
+                  {isSelected ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Selected</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{item.ctaLabel}</span>
+                      <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    </>
+                  )}
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 function CtaInquiryBlock({
   block,
   page,
@@ -991,6 +1411,7 @@ function CtaInquiryBlock({
   onInquirySubmitted,
   previewMode,
   standaloneMode,
+  prefilledDetail,
 }: {
   block: Extract<PageBlock, { type: 'cta' }>;
   page: PageDocument;
@@ -999,15 +1420,23 @@ function CtaInquiryBlock({
   onInquirySubmitted?: (slug: string) => void;
   previewMode: boolean;
   standaloneMode: boolean;
+  prefilledDetail?: string;
 }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
-  const [detail, setDetail] = useState('');
+  const [detail, setDetail] = useState(prefilledDetail || '');
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (prefilledDetail) {
+      setDetail(prefilledDetail);
+      setSubmitted(false);
+    }
+  }, [prefilledDetail]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();

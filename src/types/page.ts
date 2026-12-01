@@ -65,6 +65,48 @@ export interface DomainResolutionResult {
   message?: string;
 }
 
+export type LogoMarkStyle = 'monogram' | 'arch' | 'botanical' | 'grid' | 'crest';
+
+export type SocialPlatform =
+  | 'instagram'
+  | 'facebook'
+  | 'x'
+  | 'linkedin'
+  | 'youtube'
+  | 'tiktok'
+  | 'website';
+
+export interface SocialLinkItem {
+  platform: SocialPlatform;
+  url: string;
+  label?: string;
+}
+
+export interface PageHeaderLink {
+  label: string;
+  target: string;
+}
+
+export interface PageFooterColumn {
+  heading: string;
+  links: { label: string; href: string }[];
+}
+
+export interface PageBrandingConfig {
+  logoUrl?: string;
+  logoMarkStyle?: LogoMarkStyle;
+  headerCtaLabel?: string;
+  headerCtaTarget?: string;
+  navLinks?: PageHeaderLink[];
+  footerTagline?: string;
+  footerAddress?: string;
+  footerHours?: string;
+  footerPhone?: string;
+  footerEmail?: string;
+  footerColumns?: PageFooterColumn[];
+  socialLinks?: SocialLinkItem[];
+}
+
 export type BlockType =
   | 'heading'
   | 'text'
@@ -76,7 +118,10 @@ export type BlockType =
   | 'masonryGallery'
   | 'imageSlider'
   | 'googleTestimonials'
-  | 'cardsSlider';
+  | 'cardsSlider'
+  | 'promoBanner'
+  | 'ctaBanner'
+  | 'productCards';
 
 export interface HeadingBlock {
   id: string;
@@ -241,6 +286,58 @@ export interface CardsSliderBlock {
   cards: CardSliderItem[];
 }
 
+export interface PromoBannerBlock {
+  id: string;
+  type: 'promoBanner';
+  eyebrow: string;
+  title: string;
+  description: string;
+  offerCode?: string;
+  validUntil?: string;
+  ctaLabel: string;
+  ctaTarget: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  variant: 'accent' | 'split' | 'minimal';
+}
+
+export interface CtaBannerBlock {
+  id: string;
+  type: 'ctaBanner';
+  eyebrow: string;
+  title: string;
+  description: string;
+  primaryLabel: string;
+  primaryTarget: string;
+  secondaryLabel?: string;
+  secondaryTarget?: string;
+  highlights?: string[];
+  layout: 'centered' | 'split';
+}
+
+export interface ProductCardItem {
+  id: string;
+  category: string;
+  title: string;
+  description: string;
+  price: string;
+  compareAtPrice?: string;
+  badge?: string;
+  imageUrl: string;
+  imageAlt: string;
+  ctaLabel: string;
+  ctaTarget: string;
+}
+
+export interface ProductCardsBlock {
+  id: string;
+  type: 'productCards';
+  title: string;
+  subtitle: string;
+  columns?: 2 | 3;
+  items: ProductCardItem[];
+}
+
 export type PageBlock =
   | HeadingBlock
   | TextBlock
@@ -252,7 +349,10 @@ export type PageBlock =
   | MasonryGalleryBlock
   | ImageSliderBlock
   | GoogleTestimonialsBlock
-  | CardsSliderBlock;
+  | CardsSliderBlock
+  | PromoBannerBlock
+  | CtaBannerBlock
+  | ProductCardsBlock;
 
 export interface PageDocument {
   slug: string;
@@ -262,6 +362,7 @@ export interface PageDocument {
   published: boolean;
   theme: PageTheme;
   seo: SeoConfig;
+  branding?: PageBrandingConfig;
   blocks: PageBlock[];
   contactEmail?: string;
   inquiryWebhookUrl?: string;
