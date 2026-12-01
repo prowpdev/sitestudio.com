@@ -2,6 +2,7 @@ import { useState, type ChangeEvent } from 'react';
 import {
   ArrowDown,
   ArrowUp,
+  BadgeDollarSign,
   ChevronDown,
   ChevronRight,
   Columns3,
@@ -9,9 +10,12 @@ import {
   GalleryHorizontal,
   GripVertical,
   Heading,
+  HelpCircle,
   Image as ImageIcon,
   Images,
   LayoutGrid,
+  LayoutList,
+  ListOrdered,
   Megaphone,
   MessageSquare,
   Plus,
@@ -43,9 +47,13 @@ const BLOCK_TYPE_LABELS: Record<BlockType, string> = {
   masonryGallery: 'Masonry Gallery',
   imageSlider: 'Image Slider',
   cardsSlider: 'Cards Slider',
+  tabbedShowcase: 'Tabbed Menu / Index',
+  timelineSteps: 'Process & Steps',
+  pricingTiers: 'Pricing Tiers',
   promoBanner: 'Promo Section',
   ctaBanner: 'CTA Banner',
   productCards: 'Product Cards',
+  faqAccordion: 'FAQ Accordion',
   googleTestimonials: 'Google Reviews',
   media: 'Embedded Media',
   cta: 'Inquiry Form',
@@ -396,6 +404,180 @@ export function AdminBlockEditor({
             },
           ],
         };
+      case 'pricingTiers':
+        return {
+          id,
+          type: 'pricingTiers',
+          title: 'Transparent Plans & Memberships',
+          subtitle: 'Compare curated tiers or package engagements tailored to your timeline.',
+          billingNote: 'Flexible monthly terms',
+          tiers: [
+            {
+              id: `${id}-t1`,
+              name: 'Essential Tier',
+              price: '$145',
+              cadence: 'per session',
+              tagline: 'Core experience covering discovery, consultation, and standard deliverables.',
+              features: [
+                'Dedicated 60-minute consultation',
+                'Written action & care summary',
+                'Priority calendar scheduling',
+              ],
+              ctaLabel: 'Select Essential',
+              ctaTarget: '#cta',
+            },
+            {
+              id: `${id}-t2`,
+              name: 'Signature Membership',
+              price: '$320',
+              cadence: 'per month',
+              badge: 'Most Popular',
+              featured: true,
+              tagline: 'Comprehensive ongoing care with priority turnaround and quarterly reviews.',
+              features: [
+                'Unlimited priority check-ins',
+                'Custom diagnostics & tailored plan',
+                '15% savings on add-on services',
+                'Dedicated concierge contact',
+              ],
+              ctaLabel: 'Select Signature',
+              ctaTarget: '#cta',
+            },
+            {
+              id: `${id}-t3`,
+              name: 'Private Retainer',
+              price: '$640',
+              cadence: 'per quarter',
+              tagline: 'Full-scope concierge engagement for families, teams, or multi-site projects.',
+              features: [
+                'Private after-hours access',
+                'Annual comprehensive review',
+                'Shareable guest passes included',
+              ],
+              ctaLabel: 'Inquire Retainer',
+              ctaTarget: '#cta',
+            },
+          ],
+        };
+      case 'faqAccordion':
+        return {
+          id,
+          type: 'faqAccordion',
+          title: 'Frequently Asked Questions',
+          subtitle: 'Clear answers on scheduling, preparation, and booking policies.',
+          items: [
+            {
+              id: `${id}-q1`,
+              category: 'Scheduling',
+              question: 'How far in advance should we book an appointment or consultation?',
+              answer:
+                'Standard visits can typically be accommodated within the same week, while private group events or full-day sessions are best reserved two to four weeks ahead.',
+            },
+            {
+              id: `${id}-q2`,
+              category: 'Preparation',
+              question: 'What is included during an initial consultation?',
+              answer:
+                'Every first visit includes a structured intake review, transparent timeline and fee breakdown, and tailored next-step recommendations before committing.',
+            },
+            {
+              id: `${id}-q3`,
+              category: 'Policies',
+              question: 'Can we reschedule or adjust our booking details later?',
+              answer:
+                'Yes. Appointments and reservations may be adjusted up to 24 hours in advance at no charge by replying to your confirmation.',
+            },
+          ],
+        };
+      case 'timelineSteps':
+        return {
+          id,
+          type: 'timelineSteps',
+          title: 'How Our Process Works',
+          subtitle: 'A structured, predictable experience from first inquiry to follow-through.',
+          layout: 'horizontal',
+          steps: [
+            {
+              id: `${id}-st1`,
+              stepNumber: '01',
+              title: 'Initial Discovery',
+              description: 'Share your goals, preferred dates, and key constraints in under two minutes.',
+              duration: 'Day 1',
+            },
+            {
+              id: `${id}-st2`,
+              stepNumber: '02',
+              title: 'Tailored Proposal',
+              description: 'Receive a clear plan with transparent pricing, scope, and schedule options.',
+              duration: '24 Hours',
+            },
+            {
+              id: `${id}-st3`,
+              stepNumber: '03',
+              title: 'Dedicated Delivery',
+              description: 'Experience unhurried execution led directly by our senior specialists.',
+              duration: 'On-Site',
+            },
+            {
+              id: `${id}-st4`,
+              stepNumber: '04',
+              title: 'Follow-Up & Care',
+              description: 'Ongoing guidance and documentation to sustain long-term results.',
+              duration: 'Ongoing',
+            },
+          ],
+        };
+      case 'tabbedShowcase':
+        return {
+          id,
+          type: 'tabbedShowcase',
+          title: 'Curated Directory & Menu',
+          subtitle: 'Switch categories below to inspect detailed offerings and pricing.',
+          tabs: [
+            {
+              id: `${id}-tb1`,
+              label: 'Signature Offerings',
+              summary: 'Our most-requested foundational treatments, dishes, or services.',
+              items: [
+                {
+                  id: `${id}-e1`,
+                  title: 'Foundational Session',
+                  detail: 'Complete introductory assessment and tailored execution.',
+                  meta: '$145',
+                  badge: '60 min',
+                },
+                {
+                  id: `${id}-e2`,
+                  title: 'Extended Experience',
+                  detail: 'Deep-dive itinerary with personalized follow-up documentation.',
+                  meta: '$230',
+                  badge: '90 min',
+                },
+              ],
+            },
+            {
+              id: `${id}-tb2`,
+              label: 'Seasonal & Private',
+              summary: 'Limited-run releases and private group configurations.',
+              items: [
+                {
+                  id: `${id}-e3`,
+                  title: 'Seasonal Tasting or Intensive',
+                  detail: 'Available quarterly with bespoke add-on pairings.',
+                  meta: '$285',
+                  badge: 'Limited',
+                },
+                {
+                  id: `${id}-e4`,
+                  title: 'Private Group Reserve',
+                  detail: 'Dedicated team hosting for up to eight guests.',
+                  meta: 'Custom',
+                  badge: 'By Request',
+                },
+              ],
+            },
+          ],
+        };
       case 'cta':
         return {
           id,
@@ -602,12 +784,20 @@ function renderBlockIcon(type: BlockType) {
       return <GalleryHorizontal className="w-3.5 h-3.5" />;
     case 'cardsSlider':
       return <Columns3 className="w-3.5 h-3.5" />;
+    case 'tabbedShowcase':
+      return <LayoutList className="w-3.5 h-3.5" />;
+    case 'timelineSteps':
+      return <ListOrdered className="w-3.5 h-3.5" />;
+    case 'pricingTiers':
+      return <BadgeDollarSign className="w-3.5 h-3.5" />;
     case 'promoBanner':
       return <Tag className="w-3.5 h-3.5" />;
     case 'ctaBanner':
       return <Megaphone className="w-3.5 h-3.5" />;
     case 'productCards':
       return <ShoppingBag className="w-3.5 h-3.5" />;
+    case 'faqAccordion':
+      return <HelpCircle className="w-3.5 h-3.5" />;
     case 'googleTestimonials':
       return <Star className="w-3.5 h-3.5" />;
     case 'media':
@@ -635,12 +825,20 @@ function getBlockSummary(block: PageBlock): string {
       return `${block.title} (${block.slides.length} slides)`;
     case 'cardsSlider':
       return `${block.title} (${block.cards.length} cards)`;
+    case 'tabbedShowcase':
+      return `${block.title} (${block.tabs.length} tabs)`;
+    case 'timelineSteps':
+      return `${block.title} (${block.steps.length} steps)`;
+    case 'pricingTiers':
+      return `${block.title} (${block.tiers.length} tiers)`;
     case 'promoBanner':
       return `${block.title}${block.offerCode ? ` · Code ${block.offerCode}` : ''}`;
     case 'ctaBanner':
       return `${block.title} (${block.primaryLabel})`;
     case 'productCards':
       return `${block.title} (${block.items.length} products)`;
+    case 'faqAccordion':
+      return `${block.title} (${block.items.length} questions)`;
     case 'googleTestimonials':
       return `${block.title} (${block.overallRating.toFixed(1)}★ · ${block.items.length} reviews)`;
     case 'media':
@@ -2291,6 +2489,670 @@ function BlockFieldEditor({
                   onChange({ ...block, items: next });
                 }}
               />
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'pricingTiers':
+      return (
+        <div className="space-y-4">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Section Heading</span>
+            <input
+              type="text"
+              value={block.title}
+              onChange={(e) => onChange({ ...block, title: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Subtitle</span>
+              <input
+                type="text"
+                value={block.subtitle}
+                onChange={(e) => onChange({ ...block, subtitle: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Billing Note (Optional)</span>
+              <input
+                type="text"
+                value={block.billingNote || ''}
+                onChange={(e) => onChange({ ...block, billingNote: e.target.value })}
+                placeholder="e.g. Cancel anytime · HSA/FSA eligible"
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              />
+            </label>
+          </div>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-700">
+              Pricing Tiers ({block.tiers.length})
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...block,
+                  tiers: [
+                    ...block.tiers,
+                    {
+                      id: `tier-${Date.now().toString(36)}`,
+                      name: 'New Tier',
+                      tagline: 'Outline scope and benefits included in this tier.',
+                      price: '$195',
+                      cadence: 'per visit',
+                      featured: false,
+                      features: ['Priority scheduling', 'Dedicated follow-up'],
+                      ctaLabel: 'Select Tier',
+                      ctaTarget: '#cta',
+                    },
+                  ],
+                })
+              }
+              className="text-xs font-medium text-slate-800 hover:underline"
+            >
+              + Add Pricing Tier
+            </button>
+          </div>
+          {block.tiers.map((tier, idx) => (
+            <div key={tier.id} className="rounded-lg border border-slate-200 bg-white p-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-600 tabular-nums">
+                  Tier {idx + 1}
+                </span>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(tier.featured)}
+                      onChange={(e) => {
+                        const next = [...block.tiers];
+                        next[idx] = { ...tier, featured: e.target.checked };
+                        onChange({ ...block, tiers: next });
+                      }}
+                      className="rounded border-slate-300"
+                    />
+                    <span>Featured</span>
+                  </label>
+                  {block.tiers.length > 1 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChange({
+                          ...block,
+                          tiers: block.tiers.filter((_, i) => i !== idx),
+                        })
+                      }
+                      className="p-1 text-slate-400 hover:text-red-600"
+                      aria-label="Remove tier"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input
+                  type="text"
+                  value={tier.name}
+                  onChange={(e) => {
+                    const next = [...block.tiers];
+                    next[idx] = { ...tier, name: e.target.value };
+                    onChange({ ...block, tiers: next });
+                  }}
+                  placeholder="Tier Name"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs font-medium"
+                />
+                <input
+                  type="text"
+                  value={tier.price}
+                  onChange={(e) => {
+                    const next = [...block.tiers];
+                    next[idx] = { ...tier, price: e.target.value };
+                    onChange({ ...block, tiers: next });
+                  }}
+                  placeholder="$240"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs font-semibold tabular-nums"
+                />
+                <input
+                  type="text"
+                  value={tier.cadence}
+                  onChange={(e) => {
+                    const next = [...block.tiers];
+                    next[idx] = { ...tier, cadence: e.target.value };
+                    onChange({ ...block, tiers: next });
+                  }}
+                  placeholder="per month"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+                />
+                <input
+                  type="text"
+                  value={tier.badge || ''}
+                  onChange={(e) => {
+                    const next = [...block.tiers];
+                    next[idx] = { ...tier, badge: e.target.value };
+                    onChange({ ...block, tiers: next });
+                  }}
+                  placeholder="Badge (Optional)"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+                />
+              </div>
+              <textarea
+                rows={2}
+                value={tier.tagline}
+                onChange={(e) => {
+                  const next = [...block.tiers];
+                  next[idx] = { ...tier, tagline: e.target.value };
+                  onChange({ ...block, tiers: next });
+                }}
+                placeholder="Tier summary"
+                className="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+              />
+              <textarea
+                rows={3}
+                value={tier.features.join('\n')}
+                onChange={(e) => {
+                  const next = [...block.tiers];
+                  next[idx] = {
+                    ...tier,
+                    features: e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
+                  };
+                  onChange({ ...block, tiers: next });
+                }}
+                placeholder="One feature per line"
+                className="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+              />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={tier.ctaLabel}
+                  onChange={(e) => {
+                    const next = [...block.tiers];
+                    next[idx] = { ...tier, ctaLabel: e.target.value };
+                    onChange({ ...block, tiers: next });
+                  }}
+                  placeholder="Button Label"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+                />
+                <input
+                  type="text"
+                  value={tier.ctaTarget}
+                  onChange={(e) => {
+                    const next = [...block.tiers];
+                    next[idx] = { ...tier, ctaTarget: e.target.value };
+                    onChange({ ...block, tiers: next });
+                  }}
+                  placeholder="#cta"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs font-mono"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'faqAccordion':
+      return (
+        <div className="space-y-4">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Section Heading</span>
+            <input
+              type="text"
+              value={block.title}
+              onChange={(e) => onChange({ ...block, title: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Subtitle</span>
+            <input
+              type="text"
+              value={block.subtitle}
+              onChange={(e) => onChange({ ...block, subtitle: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-700">
+              Questions ({block.items.length})
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...block,
+                  items: [
+                    ...block.items,
+                    {
+                      id: `faq-${Date.now().toString(36)}`,
+                      category: 'General',
+                      question: 'New frequently asked question?',
+                      answer: 'Provide a concise, transparent answer for visitors.',
+                    },
+                  ],
+                })
+              }
+              className="text-xs font-medium text-slate-800 hover:underline"
+            >
+              + Add Question
+            </button>
+          </div>
+          {block.items.map((item, idx) => (
+            <div key={item.id} className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-600 tabular-nums">
+                  Question {idx + 1}
+                </span>
+                {block.items.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...block,
+                        items: block.items.filter((_, i) => i !== idx),
+                      })
+                    }
+                    className="p-1 text-slate-400 hover:text-red-600"
+                    aria-label="Remove question"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={item.category || ''}
+                  onChange={(e) => {
+                    const next = [...block.items];
+                    next[idx] = { ...item, category: e.target.value };
+                    onChange({ ...block, items: next });
+                  }}
+                  placeholder="Category"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+                />
+                <input
+                  type="text"
+                  value={item.question}
+                  onChange={(e) => {
+                    const next = [...block.items];
+                    next[idx] = { ...item, question: e.target.value };
+                    onChange({ ...block, items: next });
+                  }}
+                  placeholder="Question"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs sm:col-span-2"
+                />
+              </div>
+              <textarea
+                rows={2}
+                value={item.answer}
+                onChange={(e) => {
+                  const next = [...block.items];
+                  next[idx] = { ...item, answer: e.target.value };
+                  onChange({ ...block, items: next });
+                }}
+                placeholder="Answer"
+                className="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+              />
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'timelineSteps':
+      return (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <label className="block space-y-1 sm:col-span-2">
+              <span className="text-xs font-medium text-slate-700">Section Heading</span>
+              <input
+                type="text"
+                value={block.title}
+                onChange={(e) => onChange({ ...block, title: e.target.value })}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="text-xs font-medium text-slate-700">Layout</span>
+              <select
+                value={block.layout || 'horizontal'}
+                onChange={(e) =>
+                  onChange({
+                    ...block,
+                    layout: e.target.value === 'vertical' ? 'vertical' : 'horizontal',
+                  })
+                }
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+              >
+                <option value="horizontal">Horizontal Grid</option>
+                <option value="vertical">Vertical Ledger</option>
+              </select>
+            </label>
+          </div>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Subtitle</span>
+            <input
+              type="text"
+              value={block.subtitle}
+              onChange={(e) => onChange({ ...block, subtitle: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-700">
+              Process Steps ({block.steps.length})
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...block,
+                  steps: [
+                    ...block.steps,
+                    {
+                      id: `step-${Date.now().toString(36)}`,
+                      stepNumber: String(block.steps.length + 1).padStart(2, '0'),
+                      title: 'Next Phase',
+                      duration: 'Timing',
+                      description: 'Describe what happens in this phase.',
+                      deliverable: 'Phase deliverable',
+                    },
+                  ],
+                })
+              }
+              className="text-xs font-medium text-slate-800 hover:underline"
+            >
+              + Add Step
+            </button>
+          </div>
+          {block.steps.map((step, idx) => (
+            <div key={step.id} className="rounded-lg border border-slate-200 bg-white p-3 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-600 tabular-nums">
+                  Step {idx + 1}
+                </span>
+                {block.steps.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...block,
+                        steps: block.steps.filter((_, i) => i !== idx),
+                      })
+                    }
+                    className="p-1 text-slate-400 hover:text-red-600"
+                    aria-label="Remove step"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input
+                  type="text"
+                  value={step.stepNumber}
+                  onChange={(e) => {
+                    const next = [...block.steps];
+                    next[idx] = { ...step, stepNumber: e.target.value };
+                    onChange({ ...block, steps: next });
+                  }}
+                  placeholder="01"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs tabular-nums"
+                />
+                <input
+                  type="text"
+                  value={step.title}
+                  onChange={(e) => {
+                    const next = [...block.steps];
+                    next[idx] = { ...step, title: e.target.value };
+                    onChange({ ...block, steps: next });
+                  }}
+                  placeholder="Step Title"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs sm:col-span-2"
+                />
+                <input
+                  type="text"
+                  value={step.duration}
+                  onChange={(e) => {
+                    const next = [...block.steps];
+                    next[idx] = { ...step, duration: e.target.value };
+                    onChange({ ...block, steps: next });
+                  }}
+                  placeholder="Duration (e.g., Week 1)"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+                />
+              </div>
+              <textarea
+                rows={2}
+                value={step.description}
+                onChange={(e) => {
+                  const next = [...block.steps];
+                  next[idx] = { ...step, description: e.target.value };
+                  onChange({ ...block, steps: next });
+                }}
+                placeholder="Step description"
+                className="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+              />
+              <input
+                type="text"
+                value={step.deliverable || ''}
+                onChange={(e) => {
+                  const next = [...block.steps];
+                  next[idx] = { ...step, deliverable: e.target.value };
+                  onChange({ ...block, steps: next });
+                }}
+                placeholder="Key deliverable (optional)"
+                className="w-full px-2.5 py-1.5 rounded-md border border-slate-300 text-xs"
+              />
+            </div>
+          ))}
+        </div>
+      );
+
+    case 'tabbedShowcase':
+      return (
+        <div className="space-y-4">
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Section Heading</span>
+            <input
+              type="text"
+              value={block.title}
+              onChange={(e) => onChange({ ...block, title: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-xs font-medium text-slate-700">Subtitle</span>
+            <input
+              type="text"
+              value={block.subtitle}
+              onChange={(e) => onChange({ ...block, subtitle: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm"
+            />
+          </label>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-medium text-slate-700">
+              Showcase Tabs ({block.tabs.length})
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                onChange({
+                  ...block,
+                  tabs: [
+                    ...block.tabs,
+                    {
+                      id: `tab-${Date.now().toString(36)}`,
+                      label: `Tab ${block.tabs.length + 1}`,
+                      summary: 'Highlight specialized services or seasonal menus in this category.',
+                      items: [
+                        {
+                          id: `ent-${Date.now().toString(36)}`,
+                          title: 'Featured Item',
+                          detail: 'Clear description of what guests or clients receive.',
+                          meta: '$125',
+                          badge: 'Popular',
+                        },
+                      ],
+                    },
+                  ],
+                })
+              }
+              className="text-xs font-medium text-slate-800 hover:underline"
+            >
+              + Add Tab
+            </button>
+          </div>
+          {block.tabs.map((tab, tIdx) => (
+            <div key={tab.id} className="rounded-lg border border-slate-200 bg-white p-3 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-600 tabular-nums">
+                  Tab {tIdx + 1}: {tab.label}
+                </span>
+                {block.tabs.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChange({
+                        ...block,
+                        tabs: block.tabs.filter((_, i) => i !== tIdx),
+                      })
+                    }
+                    className="p-1 text-slate-400 hover:text-red-600"
+                    aria-label="Remove tab"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input
+                  type="text"
+                  value={tab.label}
+                  onChange={(e) => {
+                    const next = [...block.tabs];
+                    next[tIdx] = { ...tab, label: e.target.value };
+                    onChange({ ...block, tabs: next });
+                  }}
+                  placeholder="Tab Button Label"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs font-medium"
+                />
+                <input
+                  type="text"
+                  value={tab.summary || ''}
+                  onChange={(e) => {
+                    const next = [...block.tabs];
+                    next[tIdx] = { ...tab, summary: e.target.value };
+                    onChange({ ...block, tabs: next });
+                  }}
+                  placeholder="Tab Summary"
+                  className="px-2.5 py-1.5 rounded-md border border-slate-300 text-xs sm:col-span-2"
+                />
+              </div>
+              <div className="space-y-2 border-t border-slate-100 pt-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-medium text-slate-500">
+                    Items ({tab.items.length})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = [...block.tabs];
+                      next[tIdx] = {
+                        ...tab,
+                        items: [
+                          ...tab.items,
+                          {
+                            id: `ent-${Date.now().toString(36)}`,
+                            title: 'New Item',
+                            detail: 'Brief summary of this item.',
+                            meta: '$95',
+                            badge: '',
+                          },
+                        ],
+                      };
+                      onChange({ ...block, tabs: next });
+                    }}
+                    className="text-[11px] font-medium text-slate-700 hover:underline"
+                  >
+                    + Add Item
+                  </button>
+                </div>
+                {tab.items.map((entry, eIdx) => (
+                  <div key={entry.id} className="grid grid-cols-1 sm:grid-cols-12 gap-1.5 items-center">
+                    <input
+                      type="text"
+                      value={entry.title}
+                      onChange={(e) => {
+                        const nextTabs = [...block.tabs];
+                        const nextItems = [...tab.items];
+                        nextItems[eIdx] = { ...entry, title: e.target.value };
+                        nextTabs[tIdx] = { ...tab, items: nextItems };
+                        onChange({ ...block, tabs: nextTabs });
+                      }}
+                      placeholder="Title"
+                      className="sm:col-span-3 px-2 py-1 rounded border border-slate-200 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={entry.detail}
+                      onChange={(e) => {
+                        const nextTabs = [...block.tabs];
+                        const nextItems = [...tab.items];
+                        nextItems[eIdx] = { ...entry, detail: e.target.value };
+                        nextTabs[tIdx] = { ...tab, items: nextItems };
+                        onChange({ ...block, tabs: nextTabs });
+                      }}
+                      placeholder="Detail"
+                      className="sm:col-span-4 px-2 py-1 rounded border border-slate-200 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={entry.meta}
+                      onChange={(e) => {
+                        const nextTabs = [...block.tabs];
+                        const nextItems = [...tab.items];
+                        nextItems[eIdx] = { ...entry, meta: e.target.value };
+                        nextTabs[tIdx] = { ...tab, items: nextItems };
+                        onChange({ ...block, tabs: nextTabs });
+                      }}
+                      placeholder="$120"
+                      className="sm:col-span-2 px-2 py-1 rounded border border-slate-200 text-xs tabular-nums"
+                    />
+                    <input
+                      type="text"
+                      value={entry.badge || ''}
+                      onChange={(e) => {
+                        const nextTabs = [...block.tabs];
+                        const nextItems = [...tab.items];
+                        nextItems[eIdx] = { ...entry, badge: e.target.value };
+                        nextTabs[tIdx] = { ...tab, items: nextItems };
+                        onChange({ ...block, tabs: nextTabs });
+                      }}
+                      placeholder="Badge"
+                      className="sm:col-span-2 px-2 py-1 rounded border border-slate-200 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const nextTabs = [...block.tabs];
+                        nextTabs[tIdx] = {
+                          ...tab,
+                          items: tab.items.filter((_, i) => i !== eIdx),
+                        };
+                        onChange({ ...block, tabs: nextTabs });
+                      }}
+                      className="sm:col-span-1 p-1 text-slate-400 hover:text-red-600 justify-self-end"
+                      aria-label="Remove item"
+                    >
+                      <Trash2 className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           ))}
         </div>

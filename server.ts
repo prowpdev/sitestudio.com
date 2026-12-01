@@ -508,6 +508,129 @@ function sanitizeBlocks(blocks: unknown): PageBlock[] {
                 }))
               : [],
           };
+        case 'pricingTiers':
+          return {
+            id,
+            type: 'pricingTiers',
+            title: String(b.title || 'Pricing & Memberships').slice(0, 180),
+            subtitle: String(b.subtitle || '').slice(0, 350),
+            ...(typeof b.billingNote === 'string' && b.billingNote.trim()
+              ? { billingNote: b.billingNote.trim().slice(0, 100) }
+              : {}),
+            tiers: Array.isArray(b.tiers)
+              ? b.tiers.slice(0, 6).map((t: Record<string, unknown>, i: number) => ({
+                  id:
+                    typeof t?.id === 'string' && t.id
+                      ? t.id.slice(0, 64)
+                      : `${id}-tr-${i + 1}`,
+                  name: String(t?.name || `Tier ${i + 1}`).slice(0, 120),
+                  tagline: String(t?.tagline || '').slice(0, 350),
+                  price: String(t?.price || '$0').slice(0, 40),
+                  cadence: String(t?.cadence || '').slice(0, 60),
+                  features: Array.isArray(t?.features)
+                    ? t.features
+                        .slice(0, 12)
+                        .map((f) => String(f || '').trim().slice(0, 160))
+                        .filter(Boolean)
+                    : [],
+                  featured: Boolean(t?.featured),
+                  ...(typeof t?.badge === 'string' && t.badge.trim()
+                    ? { badge: t.badge.trim().slice(0, 40) }
+                    : {}),
+                  ctaLabel: String(t?.ctaLabel || 'Select Tier').slice(0, 60),
+                  ctaTarget: sanitizeHashTarget(t?.ctaTarget, '#cta'),
+                }))
+              : [],
+          };
+        case 'faqAccordion':
+          return {
+            id,
+            type: 'faqAccordion',
+            ...(typeof b.eyebrow === 'string' && b.eyebrow.trim()
+              ? { eyebrow: b.eyebrow.trim().slice(0, 100) }
+              : {}),
+            title: String(b.title || 'Frequently Asked Questions').slice(0, 180),
+            subtitle: String(b.subtitle || '').slice(0, 350),
+            ...(typeof b.ctaLabel === 'string' && b.ctaLabel.trim()
+              ? { ctaLabel: b.ctaLabel.trim().slice(0, 60) }
+              : {}),
+            ...(typeof b.ctaTarget === 'string' && b.ctaTarget.trim()
+              ? { ctaTarget: sanitizeHashTarget(b.ctaTarget, '#cta') }
+              : {}),
+            items: Array.isArray(b.items)
+              ? b.items.slice(0, 20).map((q: Record<string, unknown>, i: number) => ({
+                  id:
+                    typeof q?.id === 'string' && q.id
+                      ? q.id.slice(0, 64)
+                      : `${id}-fq-${i + 1}`,
+                  ...(typeof q?.category === 'string' && q.category.trim()
+                    ? { category: q.category.trim().slice(0, 60) }
+                    : {}),
+                  question: String(q?.question || 'Question?').slice(0, 220),
+                  answer: String(q?.answer || '').slice(0, 900),
+                }))
+              : [],
+          };
+        case 'timelineSteps':
+          return {
+            id,
+            type: 'timelineSteps',
+            ...(typeof b.eyebrow === 'string' && b.eyebrow.trim()
+              ? { eyebrow: b.eyebrow.trim().slice(0, 100) }
+              : {}),
+            title: String(b.title || 'How It Works').slice(0, 180),
+            subtitle: String(b.subtitle || '').slice(0, 350),
+            layout: b.layout === 'vertical' ? 'vertical' : 'horizontal',
+            steps: Array.isArray(b.steps)
+              ? b.steps.slice(0, 10).map((s: Record<string, unknown>, i: number) => ({
+                  id:
+                    typeof s?.id === 'string' && s.id
+                      ? s.id.slice(0, 64)
+                      : `${id}-st-${i + 1}`,
+                  stepNumber: String(s?.stepNumber || String(i + 1).padStart(2, '0')).slice(0, 20),
+                  title: String(s?.title || `Step ${i + 1}`).slice(0, 140),
+                  duration: String(s?.duration || '').slice(0, 60),
+                  description: String(s?.description || '').slice(0, 400),
+                  ...(typeof s?.deliverable === 'string' && s.deliverable.trim()
+                    ? { deliverable: s.deliverable.trim().slice(0, 120) }
+                    : {}),
+                }))
+              : [],
+          };
+        case 'tabbedShowcase':
+          return {
+            id,
+            type: 'tabbedShowcase',
+            ...(typeof b.eyebrow === 'string' && b.eyebrow.trim()
+              ? { eyebrow: b.eyebrow.trim().slice(0, 100) }
+              : {}),
+            title: String(b.title || 'Menu & Directory').slice(0, 180),
+            subtitle: String(b.subtitle || '').slice(0, 350),
+            tabs: Array.isArray(b.tabs)
+              ? b.tabs.slice(0, 8).map((tb: Record<string, unknown>, ti: number) => ({
+                  id:
+                    typeof tb?.id === 'string' && tb.id
+                      ? tb.id.slice(0, 64)
+                      : `${id}-tb-${ti + 1}`,
+                  label: String(tb?.label || `Category ${ti + 1}`).slice(0, 60),
+                  summary: String(tb?.summary || '').slice(0, 300),
+                  items: Array.isArray(tb?.items)
+                    ? tb.items.slice(0, 20).map((en: Record<string, unknown>, ei: number) => ({
+                        id:
+                          typeof en?.id === 'string' && en.id
+                            ? en.id.slice(0, 64)
+                            : `${id}-en-${ti + 1}-${ei + 1}`,
+                        title: String(en?.title || 'Item').slice(0, 140),
+                        detail: String(en?.detail || '').slice(0, 300),
+                        meta: String(en?.meta || '').slice(0, 60),
+                        ...(typeof en?.badge === 'string' && en.badge.trim()
+                          ? { badge: en.badge.trim().slice(0, 60) }
+                          : {}),
+                      }))
+                    : [],
+                }))
+              : [],
+          };
         default:
           return null;
       }
@@ -580,6 +703,12 @@ function readAllPagesFromDisk(): PageDocument[] {
     'spa',
     'cafe',
     'salon',
+    'architecture',
+    'fitness',
+    'dental',
+    'bakery',
+    'realestate',
+    'photography',
   ];
   return loaded.sort((a, b) => {
     const ia = order.indexOf(a.slug);
@@ -626,6 +755,12 @@ function readAnalytics(): StoredAnalytics {
     spa: { views: 404, desktopViews: 218, mobileViews: 186, inquiries: 31 },
     cafe: { views: 462, desktopViews: 194, mobileViews: 268, inquiries: 23 },
     salon: { views: 295, desktopViews: 140, mobileViews: 155, inquiries: 21 },
+    architecture: { views: 342, desktopViews: 248, mobileViews: 94, inquiries: 18 },
+    fitness: { views: 488, desktopViews: 190, mobileViews: 298, inquiries: 37 },
+    dental: { views: 391, desktopViews: 232, mobileViews: 159, inquiries: 32 },
+    bakery: { views: 524, desktopViews: 210, mobileViews: 314, inquiries: 28 },
+    realestate: { views: 312, desktopViews: 226, mobileViews: 86, inquiries: 16 },
+    photography: { views: 289, desktopViews: 184, mobileViews: 105, inquiries: 24 },
   };
 
   if (fs.existsSync(ANALYTICS_FILE)) {
@@ -711,7 +846,8 @@ function seedInitialPages() {
         const existing = JSON.parse(fs.readFileSync(blocksPath, 'utf8')) as PageDocument;
         if (
           existing.updatedAt === '2026-11-30T08:00:00.000Z' ||
-          existing.updatedAt === '2026-11-30T14:25:00.000Z'
+          existing.updatedAt === '2026-11-30T14:25:00.000Z' ||
+          existing.updatedAt === '2026-11-30T19:30:00.000Z'
         ) {
           writePageFilesToDisk(page);
         }
@@ -927,6 +1063,12 @@ async function startServer() {
       'spa',
       'cafe',
       'salon',
+      'architecture',
+      'fitness',
+      'dental',
+      'bakery',
+      'realestate',
+      'photography',
       'custom',
     ];
 
@@ -947,14 +1089,38 @@ async function startServer() {
       return;
     }
 
-    const templatePage = createIndustryTemplatePage({
+    const requestedTemplateSlug =
+      typeof req.body?.templateSlug === 'string' ? req.body.templateSlug.trim().toLowerCase() : '';
+    const sourceTemplate =
+      requestedTemplateSlug && isValidSlug(requestedTemplateSlug)
+        ? readSinglePageFromDisk(requestedTemplateSlug)
+        : null;
+
+    const resolvedIndustry = validIndustries.includes(industry) ? industry : 'custom';
+    const basePage = createIndustryTemplatePage({
       name: rawName,
       slug: rawSlug,
-      industry: validIndustries.includes(industry) ? industry : 'custom',
+      industry: resolvedIndustry,
       seoTitle: typeof req.body?.seoTitle === 'string' ? req.body.seoTitle : undefined,
       seoDescription:
         typeof req.body?.seoDescription === 'string' ? req.body.seoDescription : undefined,
     });
+
+    const templatePage: PageDocument = sourceTemplate
+      ? {
+          ...basePage,
+          tagline: sourceTemplate.tagline,
+          theme: structuredClone(sourceTemplate.theme),
+          branding: sourceTemplate.branding
+            ? {
+                ...structuredClone(sourceTemplate.branding),
+                footerEmail: `hello@${rawSlug}.example.com`,
+              }
+            : basePage.branding,
+          blocks: structuredClone(sourceTemplate.blocks),
+        }
+      : basePage;
+
     templatePage.deployment = { status: 'not_exported' };
 
     const generatedFiles = writePageFilesToDisk(templatePage);

@@ -156,6 +156,12 @@ export function resolvePageNavLinks(page: PageDocument): PageHeaderLink[] {
       derived.push({ label: 'Overview', target: `#${block.id}` });
     } else if (block.type === 'productCards') {
       derived.push({ label: 'Shop', target: `#${block.id}` });
+    } else if (block.type === 'tabbedShowcase') {
+      derived.push({ label: 'Directory', target: `#${block.id}` });
+    } else if (block.type === 'pricingTiers') {
+      derived.push({ label: 'Packages', target: `#${block.id}` });
+    } else if (block.type === 'timelineSteps') {
+      derived.push({ label: 'Process', target: `#${block.id}` });
     } else if (block.type === 'cardsSlider') {
       derived.push({ label: 'Offerings', target: `#${block.id}` });
     } else if (block.type === 'promoBanner') {
@@ -164,6 +170,8 @@ export function resolvePageNavLinks(page: PageDocument): PageHeaderLink[] {
       derived.push({ label: 'Gallery', target: `#${block.id}` });
     } else if (block.type === 'googleTestimonials') {
       derived.push({ label: 'Reviews', target: `#${block.id}` });
+    } else if (block.type === 'faqAccordion') {
+      derived.push({ label: 'FAQ', target: `#${block.id}` });
     }
   }
   const ctaBlock = page.blocks.find((b) => b.type === 'cta');

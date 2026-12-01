@@ -88,6 +88,7 @@ export function AdminDashboard({
   const [newPageName, setNewPageName] = useState('');
   const [newPageSlug, setNewPageSlug] = useState('');
   const [newPageIndustry, setNewPageIndustry] = useState<IndustryType>('clinic');
+  const [newTemplateSlug, setNewTemplateSlug] = useState<string>('');
   const [newSeoTitle, setNewSeoTitle] = useState('');
   const [newSeoDesc, setNewSeoDesc] = useState('');
   const [creating, setCreating] = useState(false);
@@ -260,6 +261,7 @@ export function AdminDashboard({
           name: newPageName.trim(),
           slug,
           industry: newPageIndustry,
+          templateSlug: newTemplateSlug || undefined,
           seoTitle: newSeoTitle.trim(),
           seoDescription: newSeoDesc.trim(),
         }),
@@ -277,6 +279,7 @@ export function AdminDashboard({
       setCreateOpen(false);
       setNewPageName('');
       setNewPageSlug('');
+      setNewTemplateSlug('');
       setNewSeoTitle('');
       setNewSeoDesc('');
       setSection('pages');
@@ -688,14 +691,20 @@ export function AdminDashboard({
                   >
                     <option value="all">All Industries</option>
                     <option value="clinic">Clinic</option>
+                    <option value="dental">Dental</option>
+                    <option value="fitness">Fitness &amp; Pilates</option>
                     <option value="massage">Massage</option>
                     <option value="spa">Spa</option>
                     <option value="salon">Salon</option>
                     <option value="restaurant">Restaurant</option>
                     <option value="cafe">Cafe</option>
+                    <option value="bakery">Artisan Bakery</option>
                     <option value="hotels">Hotels</option>
                     <option value="resort">Resort</option>
                     <option value="catering">Catering</option>
+                    <option value="architecture">Architecture</option>
+                    <option value="realestate">Real Estate</option>
+                    <option value="photography">Photography</option>
                     <option value="custom">Custom</option>
                   </select>
                   <select
@@ -1429,14 +1438,20 @@ export function AdminDashboard({
                             className="w-full px-3.5 py-2 rounded-lg border border-slate-300 text-sm"
                           >
                             <option value="clinic">Clinic</option>
+                            <option value="dental">Dental Studio</option>
+                            <option value="fitness">Fitness &amp; Pilates</option>
                             <option value="massage">Massage Studio</option>
                             <option value="spa">Thermal Spa</option>
-                            <option value="salon">Hair & Botanical Salon</option>
+                            <option value="salon">Hair &amp; Botanical Salon</option>
                             <option value="restaurant">Restaurant</option>
-                            <option value="cafe">Cafe & Roastery</option>
+                            <option value="cafe">Cafe &amp; Roastery</option>
+                            <option value="bakery">Artisan Bakery</option>
                             <option value="hotels">Hotels</option>
                             <option value="resort">Resort</option>
-                            <option value="catering">Catering & Food Services</option>
+                            <option value="catering">Catering &amp; Food Services</option>
+                            <option value="architecture">Architecture Studio</option>
+                            <option value="realestate">Luxury Real Estate</option>
+                            <option value="photography">Photography Studio</option>
                             <option value="custom">Custom Industry</option>
                           </select>
                         </label>
@@ -2086,25 +2101,49 @@ export function AdminDashboard({
                 </label>
               </div>
 
-              <label className="block space-y-1">
-                <span className="text-xs font-medium text-slate-700">Industry Preset</span>
-                <select
-                  value={newPageIndustry}
-                  onChange={(e) => setNewPageIndustry(e.target.value as IndustryType)}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-                >
-                  <option value="clinic">Clinic & Medical</option>
-                  <option value="massage">Massage Studio</option>
-                  <option value="spa">Thermal Spa</option>
-                  <option value="salon">Hair & Botanical Salon</option>
-                  <option value="restaurant">Restaurant & Dining</option>
-                  <option value="cafe">Cafe & Coffee Roastery</option>
-                  <option value="hotels">Hotel & Suites</option>
-                  <option value="resort">Resort & Sanctuary</option>
-                  <option value="catering">Catering & Food Services</option>
-                  <option value="custom">Custom Industry</option>
-                </select>
-              </label>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-slate-700">Industry Preset</span>
+                  <select
+                    value={newPageIndustry}
+                    onChange={(e) => setNewPageIndustry(e.target.value as IndustryType)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                  >
+                    <option value="clinic">Clinic &amp; Medical</option>
+                    <option value="dental">Dental &amp; Esthetic</option>
+                    <option value="fitness">Fitness &amp; Pilates</option>
+                    <option value="massage">Massage Studio</option>
+                    <option value="spa">Thermal Spa</option>
+                    <option value="salon">Hair &amp; Botanical Salon</option>
+                    <option value="restaurant">Restaurant &amp; Dining</option>
+                    <option value="cafe">Cafe &amp; Coffee Roastery</option>
+                    <option value="bakery">Artisan Bakery</option>
+                    <option value="hotels">Hotel &amp; Suites</option>
+                    <option value="resort">Resort &amp; Sanctuary</option>
+                    <option value="catering">Catering &amp; Food Services</option>
+                    <option value="architecture">Architecture Studio</option>
+                    <option value="realestate">Luxury Real Estate</option>
+                    <option value="photography">Photography Studio</option>
+                    <option value="custom">Custom Industry</option>
+                  </select>
+                </label>
+
+                <label className="block space-y-1">
+                  <span className="text-xs font-medium text-slate-700">Clone Template Layout (Optional)</span>
+                  <select
+                    value={newTemplateSlug}
+                    onChange={(e) => setNewTemplateSlug(e.target.value)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                  >
+                    <option value="">Default 10-Block Preset</option>
+                    {pages.map((p) => (
+                      <option key={p.slug} value={p.slug}>
+                        {p.name} ({p.blocks.length} blocks)
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
 
               <label className="block space-y-1">
                 <span className="text-xs font-medium text-slate-700">SEO Title</span>

@@ -8,6 +8,12 @@ export type IndustryType =
   | 'spa'
   | 'cafe'
   | 'salon'
+  | 'architecture'
+  | 'fitness'
+  | 'dental'
+  | 'bakery'
+  | 'realestate'
+  | 'photography'
   | 'custom';
 
 export type PaletteId =
@@ -121,7 +127,11 @@ export type BlockType =
   | 'cardsSlider'
   | 'promoBanner'
   | 'ctaBanner'
-  | 'productCards';
+  | 'productCards'
+  | 'pricingTiers'
+  | 'faqAccordion'
+  | 'timelineSteps'
+  | 'tabbedShowcase';
 
 export interface HeadingBlock {
   id: string;
@@ -338,6 +348,89 @@ export interface ProductCardsBlock {
   items: ProductCardItem[];
 }
 
+export interface PricingTierItem {
+  id: string;
+  name: string;
+  tagline: string;
+  price: string;
+  cadence: string;
+  featured?: boolean;
+  badge?: string;
+  features: string[];
+  ctaLabel: string;
+  ctaTarget: string;
+}
+
+export interface PricingTiersBlock {
+  id: string;
+  type: 'pricingTiers';
+  title: string;
+  subtitle: string;
+  billingNote?: string;
+  tiers: PricingTierItem[];
+}
+
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+  category?: string;
+}
+
+export interface FaqAccordionBlock {
+  id: string;
+  type: 'faqAccordion';
+  eyebrow?: string;
+  title: string;
+  subtitle: string;
+  ctaLabel?: string;
+  ctaTarget?: string;
+  items: FaqItem[];
+}
+
+export interface TimelineStepItem {
+  id: string;
+  stepNumber: string;
+  title: string;
+  duration: string;
+  description: string;
+  deliverable?: string;
+}
+
+export interface TimelineStepsBlock {
+  id: string;
+  type: 'timelineSteps';
+  eyebrow?: string;
+  title: string;
+  subtitle: string;
+  layout: 'horizontal' | 'vertical';
+  steps: TimelineStepItem[];
+}
+
+export interface TabbedShowcaseItem {
+  id: string;
+  title: string;
+  detail: string;
+  meta: string;
+  badge?: string;
+}
+
+export interface TabbedShowcaseTab {
+  id: string;
+  label: string;
+  summary: string;
+  items: TabbedShowcaseItem[];
+}
+
+export interface TabbedShowcaseBlock {
+  id: string;
+  type: 'tabbedShowcase';
+  eyebrow?: string;
+  title: string;
+  subtitle: string;
+  tabs: TabbedShowcaseTab[];
+}
+
 export type PageBlock =
   | HeadingBlock
   | TextBlock
@@ -352,7 +445,11 @@ export type PageBlock =
   | CardsSliderBlock
   | PromoBannerBlock
   | CtaBannerBlock
-  | ProductCardsBlock;
+  | ProductCardsBlock
+  | PricingTiersBlock
+  | FaqAccordionBlock
+  | TimelineStepsBlock
+  | TabbedShowcaseBlock;
 
 export interface PageDocument {
   slug: string;

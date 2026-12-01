@@ -9,18 +9,24 @@ interface OverviewHubProps {
   onOpenAdmin: () => void;
 }
 
-type CategoryFilter = 'all' | 'wellness' | 'hospitality' | 'dining';
+type CategoryFilter = 'all' | 'wellness' | 'dining' | 'hospitality' | 'creative';
 
 const CATEGORY_MAP: Record<IndustryType, CategoryFilter> = {
   clinic: 'wellness',
+  dental: 'wellness',
+  fitness: 'wellness',
   massage: 'wellness',
   spa: 'wellness',
   salon: 'wellness',
   hotels: 'hospitality',
   resort: 'hospitality',
+  realestate: 'hospitality',
   restaurant: 'dining',
   catering: 'dining',
   cafe: 'dining',
+  bakery: 'dining',
+  architecture: 'creative',
+  photography: 'creative',
   custom: 'hospitality',
 };
 
@@ -43,13 +49,13 @@ export function OverviewHub({
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end border-b border-stone-200 pb-10">
           <div className="lg:col-span-8 space-y-4">
             <p className="text-xs sm:text-sm font-medium text-[#1E3A8A]">
-              Multi-Industry Page Architecture · Responsive Showcase & CMS
+              Multi-Industry &amp; Multi-Domain Studio · 15 Live Templates · 18 Block Types
             </p>
-            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]">
+            <h1 className="font-display text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08] text-balance">
               Bespoke industry pages built from modular content blocks
             </h1>
             <p className="text-base sm:text-lg text-stone-600 max-w-2xl leading-relaxed">
-              Explore live responsive pages across Clinic, Massage, Spa, Salon, Restaurant, Cafe, Hotels, Resort, and Catering. Edit blocks, manage SEO fields, and monitor traffic in Admin Studio.
+              Explore live responsive templates across healthcare, hospitality, dining, wellness, architecture, real estate, and photography—each powered by 10+ modular blocks, SEO controls, and standalone cPanel export.
             </p>
           </div>
           <div className="lg:col-span-4 flex lg:justify-end">
@@ -80,9 +86,10 @@ export function OverviewHub({
               {(
                 [
                   { id: 'all', label: 'All Industries' },
-                  { id: 'wellness', label: 'Wellness & Care' },
-                  { id: 'dining', label: 'Dining & Cafe' },
-                  { id: 'hospitality', label: 'Hotels & Resorts' },
+                  { id: 'wellness', label: 'Care & Wellness' },
+                  { id: 'dining', label: 'Dining & Bakery' },
+                  { id: 'hospitality', label: 'Hotels & Estates' },
+                  { id: 'creative', label: 'Architecture & Studio' },
                 ] as { id: CategoryFilter; label: string }[]
               ).map((tab) => (
                 <button

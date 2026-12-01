@@ -3,6 +3,7 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Copy,
@@ -12,7 +13,12 @@ import {
   Tag,
   X,
 } from 'lucide-react';
-import type { PageBlock, PageDocument, ProductCardItem } from '../types/page';
+import type {
+  PageBlock,
+  PageDocument,
+  PricingTierItem,
+  ProductCardItem,
+} from '../types/page';
 import { getSafeVideoEmbedUrl, PALETTE_MAP, sanitizeMediaUrl } from '../lib/theme';
 import { ResilientImage } from './ResilientImage';
 import { ClientPageFooter, ClientPageHeader } from './PageChrome';
@@ -47,6 +53,11 @@ export function BlockRenderer({
     setSelectedProductDetail(`${item.title} (${item.price})`);
   }
 
+  function handleSelectTier(tier: PricingTierItem) {
+    setSelectedProductId(tier.id);
+    setSelectedProductDetail(`${tier.name} — ${tier.price} ${tier.cadence}`.trim());
+  }
+
   return (
     <div
       id="top"
@@ -77,6 +88,7 @@ export function BlockRenderer({
                 selectedProductId={selectedProductId}
                 selectedProductDetail={selectedProductDetail}
                 onSelectProduct={handleSelectProduct}
+                onSelectTier={handleSelectTier}
               />
             ))
           )}
@@ -100,6 +112,7 @@ interface SingleBlockProps {
   selectedProductId: string | null;
   selectedProductDetail: string;
   onSelectProduct: (item: ProductCardItem) => void;
+  onSelectTier: (tier: PricingTierItem) => void;
 }
 
 function RenderSingleBlock({
@@ -114,6 +127,7 @@ function RenderSingleBlock({
   selectedProductId,
   selectedProductDetail,
   onSelectProduct,
+  onSelectTier,
 }: SingleBlockProps) {
   switch (block.type) {
     case 'heading': {
@@ -560,6 +574,46 @@ function RenderSingleBlock({
           headingFontClass={headingFontClass}
           selectedProductId={selectedProductId}
           onSelectProduct={onSelectProduct}
+        />
+      );
+
+    case 'pricingTiers':
+      return (
+        <PricingTiersRenderer
+          block={block}
+          page={page}
+          tokens={tokens}
+          headingFontClass={headingFontClass}
+          selectedTierId={selectedProductId}
+          onSelectTier={onSelectTier}
+        />
+      );
+
+    case 'faqAccordion':
+      return (
+        <FaqAccordionRenderer
+          block={block}
+          page={page}
+          tokens={tokens}
+          headingFontClass={headingFontClass}
+        />
+      );
+
+    case 'timelineSteps':
+      return (
+        <TimelineStepsRenderer
+          block={block}
+          tokens={tokens}
+          headingFontClass={headingFontClass}
+        />
+      );
+
+    case 'tabbedShowcase':
+      return (
+        <TabbedShowcaseRenderer
+          block={block}
+          tokens={tokens}
+          headingFontClass={headingFontClass}
         />
       );
 
@@ -1398,6 +1452,448 @@ function ProductCardsRenderer({
             </article>
           );
         })}
+      </div>
+    </section>
+  );
+}
+
+function PricingTiersRenderer({
+  block,
+  page,
+  tokens,
+  headingFontClass,
+  selectedTierId,
+  onSelectTier,
+}: {
+  block: Extract<PageBlock, { type: 'pricingTiers' }>;
+  page: PageDocument;
+  tokens: (typeof PALETTE_MAP)['stone-cobalt'];
+  headingFontClass: string;
+  selectedTierId: string | null;
+  onSelectTier: (tier: PricingTierItem) => void;
+}) {
+  return (
+    <section id={block.id} className={`border-t ${tokens.border} pt-10 sm:pt-12 space-y-8 scroll-mt-24`}>
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="space-y-2 max-w-2xl">
+          <h2
+            className={`${headingFontClass} text-2xl sm:text-3xl font-bold tracking-tight text-balance`}
+          >
+            {block.title}
+          </h2>
+          <p className={`text-sm sm:text-base ${tokens.textSecondary}`}>{block.subtitle}</p>
+        </div>
+        {block.billingNote && (
+          <p className={`text-xs font-medium ${tokens.textMuted} whitespace-nowrap shrink-0`}>
+            {block.billingNote}
+          </p>
+        )}
+      </div>
+
+      <div
+        className={`grid grid-cols-1 gap-5 ${
+          block.tiers.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-2 lg:grid-cols-3'
+        }`}
+      >
+        {block.tiers.map((tier) => {
+          const isSelected = selectedTierId === tier.id;
+          const target = tier.ctaTarget?.startsWith('#') ? tier.ctaTarget : `#${page.slug}-cta`;
+
+          return (
+            <article
+              key={tier.id}
+              className={`rounded-xl border p-6 sm:p-7 flex flex-col justify-between gap-6 transition-colors ${
+                tier.featured
+                  ? `${tokens.accentBg} ${tokens.accentText} border-transparent`
+                  : `${tokens.surfaceBg} ${tokens.border}`
+              }`}
+            >
+              <div className="space-y-5">
+                <div className="space-y-1">
+                  {tier.badge && (
+                    <p
+                      className={`text-xs font-semibold uppercase tracking-wider ${
+                        tier.featured ? 'opacity-80' : tokens.accentLink
+                      }`}
+                    >
+                      {tier.badge}
+                    </p>
+                  )}
+                  <h3 className={`${headingFontClass} text-xl font-bold leading-snug`}>
+                    {tier.name}
+                  </h3>
+                </div>
+
+                <div className="flex items-baseline gap-2 tabular-nums">
+                  <span className={`${headingFontClass} text-3xl sm:text-4xl font-bold tracking-tight`}>
+                    {tier.price}
+                  </span>
+                  {tier.cadence && (
+                    <span
+                      className={`text-xs sm:text-sm ${
+                        tier.featured ? 'opacity-80' : tokens.textMuted
+                      }`}
+                    >
+                      {tier.cadence}
+                    </span>
+                  )}
+                </div>
+
+                <p
+                  className={`text-sm leading-relaxed ${
+                    tier.featured ? 'opacity-90' : tokens.textSecondary
+                  }`}
+                >
+                  {tier.tagline}
+                </p>
+
+                {tier.features.length > 0 && (
+                  <ul
+                    className={`space-y-2.5 pt-4 border-t text-sm ${
+                      tier.featured ? 'border-white/15' : tokens.border
+                    }`}
+                  >
+                    {tier.features.map((feat, i) => (
+                      <li key={`${tier.id}-f-${i}`} className="flex items-start gap-2.5">
+                        <Check
+                          className={`w-4 h-4 shrink-0 mt-0.5 ${
+                            tier.featured ? 'opacity-90' : tokens.accentLink
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <span className={tier.featured ? 'opacity-95' : tokens.textSecondary}>
+                          {feat}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <a
+                href={target}
+                onClick={() => onSelectTier(tier)}
+                className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-opacity hover:opacity-90 whitespace-nowrap shrink-0 ${
+                  tier.featured
+                    ? `${tokens.surfaceBg} ${tokens.textPrimary}`
+                    : `${tokens.accentBg} ${tokens.accentText}`
+                }`}
+              >
+                {isSelected ? (
+                  <>
+                    <Check className="w-4 h-4" aria-hidden="true" />
+                    <span>Selected for Inquiry</span>
+                  </>
+                ) : (
+                  <>
+                    <span>{tier.ctaLabel}</span>
+                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  </>
+                )}
+              </a>
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function FaqAccordionRenderer({
+  block,
+  page,
+  tokens,
+  headingFontClass,
+}: {
+  block: Extract<PageBlock, { type: 'faqAccordion' }>;
+  page: PageDocument;
+  tokens: (typeof PALETTE_MAP)['stone-cobalt'];
+  headingFontClass: string;
+}) {
+  const [openId, setOpenId] = useState<string | null>(block.items[0]?.id ?? null);
+  const ctaTarget = block.ctaTarget?.startsWith('#') ? block.ctaTarget : `#${page.slug}-cta`;
+
+  return (
+    <section
+      id={block.id}
+      className={`border-t ${tokens.border} pt-10 sm:pt-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start scroll-mt-24`}
+    >
+      <div className="lg:col-span-4 space-y-3">
+        {block.eyebrow && (
+          <p className={`text-xs font-semibold uppercase tracking-wider ${tokens.accentLink}`}>
+            {block.eyebrow}
+          </p>
+        )}
+        <h2
+          className={`${headingFontClass} text-2xl sm:text-3xl font-bold tracking-tight text-balance`}
+        >
+          {block.title}
+        </h2>
+        <p className={`text-sm sm:text-base leading-relaxed ${tokens.textSecondary}`}>
+          {block.subtitle}
+        </p>
+        {block.ctaLabel && (
+          <div className="pt-2">
+            <a
+              href={ctaTarget}
+              className={`inline-flex items-center gap-2 text-sm font-semibold ${tokens.accentLink} hover:underline`}
+            >
+              <span>{block.ctaLabel}</span>
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </a>
+          </div>
+        )}
+      </div>
+
+      <div className="lg:col-span-8 divide-y divide-current/10 border-y border-current/10">
+        {block.items.map((item, idx) => {
+          const isOpen = openId === item.id;
+          return (
+            <div key={item.id} className="py-4 sm:py-5">
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setOpenId(isOpen ? null : item.id)}
+                className="w-full flex items-start justify-between gap-4 text-left group"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className={`tabular-nums font-medium ${tokens.textMuted}`}>
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    {item.category && (
+                      <>
+                        <span aria-hidden="true" className={tokens.textMuted}>
+                          ·
+                        </span>
+                        <span className={`font-medium ${tokens.accentLink}`}>{item.category}</span>
+                      </>
+                    )}
+                  </div>
+                  <span className={`${headingFontClass} block text-base sm:text-lg font-semibold leading-snug`}>
+                    {item.question}
+                  </span>
+                </div>
+                <ChevronDown
+                  className={`w-4 h-4 shrink-0 mt-1 transition-transform duration-200 ${
+                    tokens.textMuted
+                  } ${isOpen ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+
+              {isOpen && (
+                <div className={`pt-3 pr-8 text-sm sm:text-base leading-relaxed ${tokens.textSecondary}`}>
+                  {item.answer}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function TimelineStepsRenderer({
+  block,
+  tokens,
+  headingFontClass,
+}: {
+  block: Extract<PageBlock, { type: 'timelineSteps' }>;
+  tokens: (typeof PALETTE_MAP)['stone-cobalt'];
+  headingFontClass: string;
+}) {
+  const isHorizontal = block.layout === 'horizontal';
+
+  return (
+    <section id={block.id} className={`border-t ${tokens.border} pt-10 sm:pt-12 space-y-8 scroll-mt-24`}>
+      <div className="space-y-2 max-w-2xl">
+        {block.eyebrow && (
+          <p className={`text-xs font-semibold uppercase tracking-wider ${tokens.accentLink}`}>
+            {block.eyebrow}
+          </p>
+        )}
+        <h2
+          className={`${headingFontClass} text-2xl sm:text-3xl font-bold tracking-tight text-balance`}
+        >
+          {block.title}
+        </h2>
+        <p className={`text-sm sm:text-base ${tokens.textSecondary}`}>{block.subtitle}</p>
+      </div>
+
+      {isHorizontal ? (
+        <div
+          className={`grid grid-cols-1 gap-5 ${
+            block.steps.length <= 3 ? 'md:grid-cols-3' : 'md:grid-cols-2 lg:grid-cols-4'
+          }`}
+        >
+          {block.steps.map((step, idx) => (
+            <div
+              key={step.id}
+              className={`rounded-xl border ${tokens.border} ${tokens.surfaceBg} p-5 sm:p-6 flex flex-col justify-between gap-4`}
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span
+                    className={`${headingFontClass} font-bold text-sm tabular-nums ${tokens.accentLink}`}
+                  >
+                    {step.stepNumber || String(idx + 1).padStart(2, '0')}
+                  </span>
+                  {step.duration && (
+                    <span className={`font-medium ${tokens.textMuted} whitespace-nowrap shrink-0`}>
+                      {step.duration}
+                    </span>
+                  )}
+                </div>
+                <h3 className={`${headingFontClass} text-lg font-semibold leading-snug`}>
+                  {step.title}
+                </h3>
+                <p className={`text-sm leading-relaxed ${tokens.textSecondary}`}>
+                  {step.description}
+                </p>
+              </div>
+              {step.deliverable && (
+                <p className={`text-xs font-medium pt-3 border-t ${tokens.border} ${tokens.textMuted}`}>
+                  {step.deliverable}
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className={`rounded-2xl border ${tokens.border} ${tokens.surfaceBg} divide-y divide-current/10`}>
+          {block.steps.map((step, idx) => (
+            <div
+              key={step.id}
+              className="p-5 sm:p-6 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-start"
+            >
+              <div className="md:col-span-2 flex items-center md:block justify-between gap-2">
+                <span
+                  className={`${headingFontClass} text-xl sm:text-2xl font-bold tabular-nums ${tokens.accentLink}`}
+                >
+                  {step.stepNumber || String(idx + 1).padStart(2, '0')}
+                </span>
+                {step.duration && (
+                  <p className={`text-xs font-medium mt-0.5 ${tokens.textMuted}`}>{step.duration}</p>
+                )}
+              </div>
+              <div className="md:col-span-4 space-y-1">
+                <h3 className={`${headingFontClass} text-lg font-semibold leading-snug`}>
+                  {step.title}
+                </h3>
+                {step.deliverable && (
+                  <p className={`text-xs font-medium ${tokens.accentLink}`}>{step.deliverable}</p>
+                )}
+              </div>
+              <div className="md:col-span-6">
+                <p className={`text-sm sm:text-base leading-relaxed ${tokens.textSecondary}`}>
+                  {step.description}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function TabbedShowcaseRenderer({
+  block,
+  tokens,
+  headingFontClass,
+}: {
+  block: Extract<PageBlock, { type: 'tabbedShowcase' }>;
+  tokens: (typeof PALETTE_MAP)['stone-cobalt'];
+  headingFontClass: string;
+}) {
+  const [activeTabId, setActiveTabId] = useState<string>(block.tabs[0]?.id ?? '');
+  const activeTab = block.tabs.find((t) => t.id === activeTabId) || block.tabs[0];
+
+  if (!activeTab) return null;
+
+  return (
+    <section id={block.id} className={`border-t ${tokens.border} pt-10 sm:pt-12 space-y-6 scroll-mt-24`}>
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+        <div className="space-y-2 max-w-2xl">
+          {block.eyebrow && (
+            <p className={`text-xs font-semibold uppercase tracking-wider ${tokens.accentLink}`}>
+              {block.eyebrow}
+            </p>
+          )}
+          <h2
+            className={`${headingFontClass} text-2xl sm:text-3xl font-bold tracking-tight text-balance`}
+          >
+            {block.title}
+          </h2>
+          <p className={`text-sm sm:text-base ${tokens.textSecondary}`}>{block.subtitle}</p>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label={block.title}
+          className={`flex flex-wrap items-center gap-1.5 p-1 rounded-xl border ${tokens.border} ${tokens.subtleBg} self-start lg:self-auto`}
+        >
+          {block.tabs.map((tab) => {
+            const selected = tab.id === activeTab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveTabId(tab.id)}
+                className={`px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                  selected
+                    ? `${tokens.accentBg} ${tokens.accentText}`
+                    : `${tokens.textSecondary} hover:opacity-80`
+                }`}
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className={`rounded-2xl border ${tokens.border} ${tokens.surfaceBg} p-6 sm:p-8 space-y-6`}>
+        {activeTab.summary && (
+          <p className={`text-sm leading-relaxed max-w-3xl border-b border-current/10 pb-4 ${tokens.textSecondary}`}>
+            {activeTab.summary}
+          </p>
+        )}
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-5">
+          {activeTab.items.map((entry) => (
+            <div
+              key={entry.id}
+              className={`pb-4 border-b ${tokens.border} flex items-start justify-between gap-4`}
+            >
+              <div className="space-y-1 min-w-0">
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-semibold text-sm sm:text-base">{entry.title}</span>
+                  {entry.badge && (
+                    <>
+                      <span aria-hidden="true" className={tokens.textMuted}>
+                        ·
+                      </span>
+                      <span className={`font-medium ${tokens.accentLink}`}>{entry.badge}</span>
+                    </>
+                  )}
+                </div>
+                <p className={`text-xs sm:text-sm leading-relaxed ${tokens.textSecondary}`}>
+                  {entry.detail}
+                </p>
+              </div>
+              {entry.meta && (
+                <span className="text-sm font-bold tabular-nums whitespace-nowrap shrink-0">
+                  {entry.meta}
+                </span>
+              )}
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
