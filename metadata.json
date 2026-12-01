@@ -1,0 +1,6 @@
+{
+  "name": "Fieldcraft Studio",
+  "description": "Multi-industry responsive page builder featuring bespoke Clinic, Restaurant, Hotel, Resort, and Catering pages with a secure block editor, SEO controls, and analytics dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
